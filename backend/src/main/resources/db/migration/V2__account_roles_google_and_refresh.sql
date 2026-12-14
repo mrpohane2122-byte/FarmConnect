@@ -1,0 +1,30 @@
+ALTER TABLE users ADD COLUMN google_id VARCHAR(128) UNIQUE;
+ALTER TABLE users ADD COLUMN provider VARCHAR(16) NOT NULL DEFAULT 'LOCAL';
+ALTER TABLE users ADD CONSTRAINT ck_users_provider CHECK (provider IN ('LOCAL', 'GOOGLE'));
+ALTER TABLE users ADD COLUMN status VARCHAR(24) NOT NULL DEFAULT 'ACTIVE';
+ALTER TABLE users ADD CONSTRAINT ck_users_status CHECK (status IN ('ACTIVE', 'PENDING_APPROVAL', 'SUSPENDED'));
+ALTER TABLE users ADD COLUMN city VARCHAR(120);
+ALTER TABLE users ADD COLUMN pincode VARCHAR(16);
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+UPDATE users SET role = 'CONSUMER' WHERE role = 'USER';
+ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ('ADMIN', 'FARMER', 'CONSUMER'));
+
+ALTER TABLE farmers ADD COLUMN farm_name VARCHAR(160);
+ALTER TABLE farmers ADD COLUMN farm_address TEXT;
+ALTER TABLE farmers ADD COLUMN village VARCHAR(120);
+ALTER TABLE farmers ADD COLUMN district VARCHAR(120);
+ALTER TABLE farmers ADD COLUMN state VARCHAR(120);
+ALTER TABLE farmers ADD COLUMN pincode VARCHAR(16);
+ALTER TABLE farmers ADD COLUMN farm_size NUMERIC(12, 2);
+ALTER TABLE farmers ADD COLUMN primary_crops TEXT;
+
+CREATE TABLE refresh_tokens (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_refresh_tokens_user ON refresh_tokens(user_id, expires_at);

@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: farmconnect-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/farmconnect}
+    username: ${DATABASE_USERNAME:farmconnect}
+    password: ${DATABASE_PASSWORD:farmconnect}
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+server:
+  port: ${PORT:8080}
+farmconnect:
+  jwt:
+    secret: ${FARMCONNECT_JWT_SECRET:dev-only-change-this-secret-before-deploy-32}
+    expiration: ${FARMCONNECT_JWT_EXPIRATION:PT15M}
+    refresh-expiration: ${FARMCONNECT_REFRESH_EXPIRATION:P30D}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+  cors:
+    allowed-origins: ${FARMCONNECT_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  push:
+    public-key: ${FARMCONNECT_PUSH_PUBLIC_KEY:}
+    private-key: ${FARMCONNECT_PUSH_PRIVATE_KEY:}
+    subject: ${FARMCONNECT_PUSH_SUBJECT:mailto:support@farmconnect.local}
+  pii-encryption-key: ${FARMCONNECT_PII_ENCRYPTION_KEY:${FARMCONNECT_JWT_SECRET:dev-only-change-this-secret-before-deploy-32}}
+  bootstrap-admin:
+    email: ${FARMCONNECT_ADMIN_EMAIL:}
+    password: ${FARMCONNECT_ADMIN_PASSWORD:}
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

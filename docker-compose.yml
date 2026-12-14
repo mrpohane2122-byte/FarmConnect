@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: farmconnect
+      POSTGRES_USER: farmconnect
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-farmconnect}
+    volumes:
+      - farmconnect-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U farmconnect -d farmconnect"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/farmconnect
+      DATABASE_USERNAME: farmconnect
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-farmconnect}
+      FARMCONNECT_JWT_SECRET: ${FARMCONNECT_JWT_SECRET:-dev-only-change-this-secret-before-deploy-32}
+      FARMCONNECT_PII_ENCRYPTION_KEY: ${FARMCONNECT_PII_ENCRYPTION_KEY:-dev-only-change-this-secret-before-deploy-32}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      FARMCONNECT_ADMIN_EMAIL: ${FARMCONNECT_ADMIN_EMAIL:-}
+      FARMCONNECT_ADMIN_PASSWORD: ${FARMCONNECT_ADMIN_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    ports:
+      - "${APP_PORT:-8088}:80"
+    depends_on:
+      - backend
+
+volumes:
+  farmconnect-db:
