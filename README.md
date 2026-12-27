@@ -28,12 +28,18 @@ $env:DATABASE_USERNAME = "farmconnect"
 $env:DATABASE_PASSWORD = "your-local-db-password"
 $env:FARMCONNECT_JWT_SECRET = "replace-with-a-random-secret-at-least-32-characters"
 $env:FARMCONNECT_PII_ENCRYPTION_KEY = "use-a-different-random-secret-of-32-characters"
+$env:SMTP_HOST = "smtp.gmail.com"
+$env:SMTP_PORT = "587"
+$env:SMTP_USERNAME = "supportkunal21@gmail.com"
+$env:SMTP_PASSWORD = "your-gmail-app-password"
 # Optional: set Google/admin environment variables as described below.
 Set-Location backend
 mvn spring-boot:run
 ```
 
 The backend reads `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `FARMCONNECT_JWT_SECRET`, and `FARMCONNECT_PII_ENCRYPTION_KEY` from the process environment. Flyway applies versioned schema migrations on startup. API docs: `http://localhost:8080/swagger-ui.html`.
+
+Email recovery and verification use Gmail SMTP at `smtp.gmail.com:587`, with `supportkunal21@gmail.com` as the sender. Set `SMTP_PASSWORD` to a Gmail App Password (not your regular Google password); enable 2-Step Verification on that Google account before creating an App Password. Verification links expire after 24 hours, while password reset links expire after 30 minutes. Never commit SMTP credentials.
 
 Google sign-in requires a Google OAuth Web client ID configured as `GOOGLE_CLIENT_ID` for the backend and `VITE_GOOGLE_CLIENT_ID` for the Vite app. Add your local app origins (`http://localhost:5173` and, for Docker, `http://localhost:8088`) to the OAuth client’s authorized JavaScript origins. The server verifies Google ID-token signature, issuer, audience, expiry, and verified-email claim before issuing FarmConnect tokens.
 
@@ -62,9 +68,9 @@ Copy `.env.example` to `.env`, set `DATABASE_PASSWORD` and strong unique values 
 
 ## Current scope
 
-Working today: public storefront, live product listings, local basket persistence, role selection and consumer/farmer/delivery-partner signup forms, password and Google sign-in, short-lived JWTs with rotated/revocable refresh tokens, role-specific route guards, encrypted farmer Aadhaar storage, farmer and delivery-partner approval, farmer inventory management, COD ordering with stock checks, scheduled delivery dates and time slots, partner-claimed delivery jobs with pickup/delivery status updates, consumer order history and tracking, farmer incoming orders, admin bootstrap, PostgreSQL migrations, Docker deployment, and OpenAPI UI.
+Working today: public storefront, live product listings, local basket persistence, consumer/farmer/driver signup, password and Google sign-in, email verification, password reset and change notifications with expiring single-use tokens, short-lived JWTs with rotated/revocable refresh tokens, role-specific route guards, encrypted farmer Aadhaar storage, farmer and driver approval, farmer inventory management, COD ordering with stock checks, scheduled delivery dates and time slots, assigned delivery jobs with pickup/delivery status updates, consumer order history and tracking, farmer incoming orders, authorized admin bootstrap, PostgreSQL migrations, Docker deployment, and OpenAPI UI.
 
-Not yet implemented: password reset, email/OTP verification and delivery, login activity audit logs, reviews, admin analytics, image uploads, WebSockets, live payments, delivery-partner payout/settlement, and production observability. Checkout currently uses cash on delivery and product images use URLs. See [docs/api.md](docs/api.md) before treating this as a production marketplace.
+Not yet implemented: login activity audit logs, admin analytics, image uploads, live payments, driver payout/settlement, and production observability. Checkout currently uses cash on delivery and product images use URLs. See [docs/api.md](docs/api.md) before treating this as a production marketplace.
 
 ## CI
 

@@ -50,6 +50,9 @@ public class UserAccount implements UserDetails {
     @Column(nullable = false, length = 24)
     private AccountStatus status = AccountStatus.ACTIVE;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = true;
+
     @Column(length = 30)
     private String phone;
 
@@ -83,6 +86,22 @@ public class UserAccount implements UserDetails {
             String address,
             String city,
             String pincode) {
+        this(name, email, passwordHash, googleId, provider, role, status, phone, address, city, pincode, true);
+    }
+
+    public UserAccount(
+            String name,
+            String email,
+            String passwordHash,
+            String googleId,
+            AuthProvider provider,
+            UserRole role,
+            AccountStatus status,
+            String phone,
+            String address,
+            String city,
+            String pincode,
+            boolean emailVerified) {
         this.name = name;
         this.email = email;
         this.passwordHash = passwordHash;
@@ -94,6 +113,7 @@ public class UserAccount implements UserDetails {
         this.address = address;
         this.city = city;
         this.pincode = pincode;
+        this.emailVerified = emailVerified;
     }
 
     @PrePersist
@@ -139,6 +159,14 @@ public class UserAccount implements UserDetails {
         return status;
     }
 
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
     public AuthProvider getProvider() {
         return provider;
     }
@@ -173,6 +201,10 @@ public class UserAccount implements UserDetails {
         return passwordHash == null ? "" : passwordHash;
     }
 
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     @Override
     public String getUsername() {
         return email;
@@ -180,6 +212,6 @@ public class UserAccount implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return status == AccountStatus.ACTIVE;
+        return status == AccountStatus.ACTIVE && emailVerified;
     }
 }

@@ -7,7 +7,11 @@ const cartSlice = createSlice({
     addToCart(state, action) {
       const product = action.payload;
       const existing = state.items.find((item) => item.id === product.id);
-      if (existing) existing.quantity += 1;
+      const stockQuantity = Number(product.stockQuantity);
+      if (existing) {
+        if (Number.isFinite(stockQuantity) && existing.quantity >= stockQuantity) return;
+        existing.quantity += 1;
+      }
       else state.items.push({ ...product, quantity: 1 });
     },
     removeFromCart(state, action) {
@@ -18,7 +22,12 @@ const cartSlice = createSlice({
       const item = state.items.find((entry) => entry.id === id);
       if (item) {
         if (quantity < 1) state.items = state.items.filter((entry) => entry.id !== id);
-        else item.quantity = quantity;
+        else {
+          const stockQuantity = Number(item.stockQuantity);
+          item.quantity = Number.isFinite(stockQuantity)
+            ? Math.min(quantity, stockQuantity)
+            : quantity;
+        }
       }
     },
     clearCart(state) {

@@ -1,5 +1,6 @@
 package com.farmconnect.admin;
 
+import com.farmconnect.auth.EmailVerificationService;
 import com.farmconnect.user.AccountStatus;
 import com.farmconnect.user.AuthProvider;
 import com.farmconnect.user.UserAccount;
@@ -16,16 +17,19 @@ import org.springframework.util.StringUtils;
 public class AdminBootstrap implements ApplicationRunner {
     private final UserAccountRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final EmailVerificationService emailVerification;
     private final String email;
     private final String password;
 
     public AdminBootstrap(
             UserAccountRepository users,
             PasswordEncoder passwordEncoder,
+            EmailVerificationService emailVerification,
             @Value("${farmconnect.bootstrap-admin.email:}") String email,
             @Value("${farmconnect.bootstrap-admin.password:}") String password) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
+        this.emailVerification = emailVerification;
         this.email = email;
         this.password = password;
     }
@@ -52,7 +56,11 @@ public class AdminBootstrap implements ApplicationRunner {
                     null,
                     null,
                     null,
-                    null));
+                    null,
+                    false));
         }
+        users.findByEmailIgnoreCase(email)
+                .filter(user -> !user.isEmailVerified())
+                .ifPresent(emailVerification::sendVerification);
     }
 }

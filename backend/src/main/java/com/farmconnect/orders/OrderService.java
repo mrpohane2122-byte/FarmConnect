@@ -121,12 +121,16 @@ public class OrderService {
                     VALUES (?, ?, 'PENDING')
                     RETURNING id
                     """, UUID.class, orderItemId, product.farmerId());
-            jdbc.update("""
+            int stockUpdated = jdbc.update("""
                     UPDATE products
                     SET stock_quantity = stock_quantity - ?,
                         status = CASE WHEN stock_quantity - ? = 0 THEN 'SOLD_OUT' ELSE status END
-                    WHERE id = ?
-                    """, product.quantity(), product.quantity(), product.id());
+                    WHERE id = ? AND status = 'ACTIVE' AND stock_quantity >= ?
+                    """, product.quantity(), product.quantity(), product.id(), product.quantity());
+            if (stockUpdated != 1) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT, product.name() + " no longer has enough available quantity");
+            }
             UUID farmerUserId = jdbc.queryForObject(
                     "SELECT user_id FROM farmers WHERE id = ?", UUID.class, product.farmerId());
             createNotification(
@@ -1034,7 +1038,7 @@ public class OrderService {
         }
     }
 
-    private record PlacedOrder(UUID id, String orderNumber) {
+    record PlacedOrder(UUID id, String orderNumber) {
     }
 
     private record FarmerOrderState(
@@ -1069,7 +1073,7 @@ public class OrderService {
             LocalDate scheduledDeliveryDate) {
     }
 
-    private record LockedProduct(
+    record LockedProduct(
             UUID id,
             UUID farmId,
             UUID farmerId,

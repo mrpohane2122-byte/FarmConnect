@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   ArrowDown,
@@ -41,6 +41,8 @@ function Logo() {
 
 function ProductCard({ product, onAdd, added }) {
   const [saved, setSaved] = useState(false);
+  const stockQuantity = Number(product.stockQuantity);
+  const outOfStock = !Number.isFinite(stockQuantity) || stockQuantity <= 0;
 
   return (
     <article className="product-card">
@@ -65,10 +67,14 @@ function ProductCard({ product, onAdd, added }) {
         <p className="product-location"><MapPin size={13} /> {product.location}</p>
         <div className="product-buy-row">
           <p className="product-price">₹{product.price}<span> / {product.unit}</span></p>
+          <small className="product-stock">
+            {outOfStock ? "Out of stock" : `${stockQuantity} ${product.unit} available`}
+          </small>
           <button
             className={`add-button${added ? " added" : ""}`}
             onClick={() => onAdd(product)}
             aria-label={`Add ${product.name} to cart`}
+            disabled={outOfStock}
           >
             {added ? <Check size={17} /> : <Plus size={17} />}
           </button>
@@ -78,7 +84,7 @@ function ProductCard({ product, onAdd, added }) {
   );
 }
 
-function CartDrawer({ open, onClose, items, dispatch }) {
+function CartDrawer({ open, onClose, items, dispatch, onOrderPlaced }) {
   const [checkoutMessage, setCheckoutMessage] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryLatitude, setDeliveryLatitude] = useState(null);
@@ -124,8 +130,12 @@ function CartDrawer({ open, onClose, items, dispatch }) {
       setDeliveryAddress("");
       setDeliveryLatitude(null);
       setDeliveryLongitude(null);
+      setDeliveryMode("ASAP");
+      setScheduledDeliveryDate(localDateValue(new Date()));
+      setDeliveryTimeSlot("MORNING");
       const timeLabel = { ASAP: "as soon as possible", MORNING: "8:00–11:00", MIDDAY: "11:00–14:00", AFTERNOON: "14:00–17:00", EVENING: "17:00–20:00" }[data.deliveryTimeSlot];
       setCheckoutMessage(`Order placed! Your order ID is ${data.id}. Delivery is ${data.deliveryTimeSlot === "ASAP" ? timeLabel : `scheduled for ${data.scheduledDeliveryDate} (${timeLabel})`}. Payment is cash on delivery.`);
+      await onOrderPlaced();
     } catch (error) {
       setCheckoutMessage(error.response?.data?.message || "We couldn’t place your order. Please try again.");
     } finally {
@@ -163,7 +173,11 @@ function CartDrawer({ open, onClose, items, dispatch }) {
                     <div className="quantity-control">
                       <button onClick={() => dispatch(updateQuantity({ id: item.id, quantity: item.quantity - 1 }))} aria-label="Decrease quantity"><Minus size={13} /></button>
                       <span>{item.quantity}</span>
-                      <button onClick={() => dispatch(updateQuantity({ id: item.id, quantity: item.quantity + 1 }))} aria-label="Increase quantity"><Plus size={13} /></button>
+                      <button
+                        onClick={() => dispatch(updateQuantity({ id: item.id, quantity: item.quantity + 1 }))}
+                        aria-label="Increase quantity"
+                        disabled={item.quantity >= Number(item.stockQuantity)}
+                      ><Plus size={13} /></button>
                     </div>
                   </div>
                   <div className="cart-item-end">
@@ -311,9 +325,11 @@ export default function Home() {
   const [sortBy, setSortBy] = useState("featured");
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  useEffect(() => {
-    productsApi.search()
-      .then(({ data }) => setProducts(data.map((product) => ({
+  const reloadProducts = useCallback(async () => {
+    setCatalogLoading(true);
+    try {
+      const { data } = await productsApi.search();
+      setProducts(data.map((product) => ({
         ...product,
         category: (product.category || "produce").toLowerCase(),
         farm: product.farmName,
@@ -321,10 +337,18 @@ export default function Home() {
         imageAlt: product.name,
         color: "#e9dfc8",
         badge: product.stockQuantity < 6 ? "Almost gone" : "Fresh harvest",
-      }))))
-      .catch(() => setCatalogError("We couldn’t load the live harvest. Please refresh and try again."))
-      .finally(() => setCatalogLoading(false));
+      })));
+      setCatalogError("");
+    } catch {
+      setCatalogError("We couldn’t load the live harvest. Please refresh and try again.");
+    } finally {
+      setCatalogLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void reloadProducts();
+  }, [reloadProducts]);
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -465,7 +489,13 @@ export default function Home() {
         <div className="footer-bottom">        <span>© {new Date().getFullYear()} FarmConnect. Made with care, close to home.</span><span>Growing better, together <span className="footer-heart">♥</span></span></div>
       </footer>
       <button className="help-button" aria-label="Help"><CircleHelp size={17} /><span>Need a hand?</span></button>
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} items={items} dispatch={dispatch} />
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        items={items}
+        dispatch={dispatch}
+        onOrderPlaced={reloadProducts}
+      />
     </div>
   );
 }

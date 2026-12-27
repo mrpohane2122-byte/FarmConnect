@@ -11,6 +11,10 @@ Base URL: `/api`. Interactive API docs are served at `/swagger-ui.html`.
 | POST | `/auth/google` | Public | Verify Google Identity Services ID token and create/login account |
 | POST | `/auth/refresh` | Public, refresh token required | Rotate the one-time refresh token and issue a new access JWT |
 | POST | `/auth/logout` | Public, refresh token required | Revoke refresh token |
+| POST | `/auth/forgot-password` | Public | Send a generic, role-independent password reset email |
+| POST | `/auth/reset-password` | Public, one-time token required | Change password, revoke refresh tokens, and send a confirmation email |
+| POST | `/auth/email-verification/request` | Public | Send a verification link without disclosing whether an account needs verification |
+| POST | `/auth/email-verification/verify` | Public, one-time token required | Verify email for any role; approval remains a separate farmer/driver requirement |
 
 Consumer registration payload:
 
@@ -29,11 +33,11 @@ Consumer registration payload:
 }
 ```
 
-Farmer registration uses the same top-level identity fields with `"role": "FARMER"` and a `farmer` object containing `farmName`, `farmAddress`, `village`, `district`, `state`, `pincode`, `farmSize`, `primaryCrops`, `aadhaarNumber`, and optional `farmLicense`. Farmer accounts start `PENDING_APPROVAL` and receive no access or refresh token until an admin approves them. Aadhaar is stored as AES-GCM ciphertext; the admin queue only receives its last four digits.
+Farmer registration uses the same top-level identity fields with `"role": "FARMER"` and a `farmer` object containing `farmName`, `farmAddress`, `village`, `district`, `state`, `pincode`, `farmSize`, `primaryCrops`, `aadhaarNumber`, and optional `farmLicense`. Farmer accounts require email verification and start `PENDING_APPROVAL`; they receive no access or refresh token until both verification and admin approval are complete. Aadhaar is stored as AES-GCM ciphertext; the admin queue only receives its last four digits.
 
-Delivery partner registration uses the top-level identity fields with `"role": "DELIVERY_PARTNER"`. A full name and phone number are required. Partner accounts start `PENDING_APPROVAL` and receive no tokens until an admin approves them.
+Driver registration uses the top-level identity fields with `"role": "DRIVER"` (the existing internal role is `DELIVERY_PARTNER`). A full name and phone number are required. Driver accounts require email verification and start `PENDING_APPROVAL`; they receive no tokens until both verification and admin approval are complete.
 
-Successful active-account responses include `token`, `refreshToken`, `role`, `status`, and `name`. Access tokens expire after 15 minutes by default. Refresh tokens are opaque, stored only as SHA-256 hashes, rotated on refresh, and revocable on logout. The SPA keeps tokens in local storage for this starter; a production deployment should prefer Secure, HttpOnly cookies and add CSRF protection.
+Authentication responses include `token`, `refreshToken`, `role`, `status`, `name`, and `emailVerified`. Consumer accounts require email verification before receiving tokens. Admin accounts are provisioned only through the authorized bootstrap process, and require email verification too. Access tokens expire after 15 minutes by default. Refresh tokens are opaque, stored only as SHA-256 hashes, rotated on refresh, and revocable on logout. The SPA keeps tokens in local storage for this starter; a production deployment should prefer Secure, HttpOnly cookies and add CSRF protection.
 
 Google registration uses a GIS `credential` (ID token), plus the selected `role` and required role-specific profile data. The backend verifies signature using Google's JWK set and checks token expiry, issuer, audience (`GOOGLE_CLIENT_ID`), and `email_verified`. Existing Google accounts can sign in with only the credential. Set the same Google Web client ID as `GOOGLE_CLIENT_ID` on the API and `VITE_GOOGLE_CLIENT_ID` on the frontend.
 
@@ -122,10 +126,10 @@ The SockJS endpoint is `/ws`; clients connect using STOMP and pass `Authorizatio
 | `/topic/admin/control-tower` | Control-tower order, partner, and location events | Admin only |
 | `/app/delivery.location` | Partner GPS updates (`latitude`, `longitude`, optional `heading`, `speedMps`) | Delivery partner only |
 
-The API persists in-app notifications and attempts Web Push when valid VAPID keys are configured. Set `FARMCONNECT_PUSH_PUBLIC_KEY`, `FARMCONNECT_PUSH_PRIVATE_KEY`, and optionally `FARMCONNECT_PUSH_SUBJECT`; the frontend subscription flow requires browser notification permission. Push is unavailable when these keys are absent. Email delivery is not implemented.
+The API persists in-app notifications and attempts Web Push when valid VAPID keys are configured. Set `FARMCONNECT_PUSH_PUBLIC_KEY`, `FARMCONNECT_PUSH_PRIVATE_KEY`, and optionally `FARMCONNECT_PUSH_SUBJECT`; the frontend subscription flow requires browser notification permission. Push is unavailable when these keys are absent.
 
 Consumer order and cart routes require `ROLE_CONSUMER`; review submissions require `ROLE_CONSUMER`, while farm review listings are public. `/farmer/**` requires `ROLE_FARMER`, `/delivery/**` requires `ROLE_DELIVERY_PARTNER`, and `/admin/**` requires `ROLE_ADMIN`.
 
 Provision the first admin with `FARMCONNECT_ADMIN_EMAIL` and `FARMCONNECT_ADMIN_PASSWORD` (minimum 16 characters) at API startup. Public registration rejects the `ADMIN` role.
 
-Password reset, email/OTP delivery, login activity audit logs, admin revenue analytics, image uploads, and live payment integration require additional services or endpoints. Product images currently use optional URLs. The simple WebSocket broker is intended for a single API instance; production horizontal scaling needs a shared broker. See [architecture.md](architecture.md) for the ERD and deployment notes.
+Password reset tokens and email-verification tokens are single-use, stored only as SHA-256 hashes, and rate-limited per account. Resetting a password revokes refresh tokens but does not change role, approval, delivery availability, assignment, or history. All recovery and verification messages use Gmail SMTP (`smtp.gmail.com:587`) from `supportkunal21@gmail.com`; set `SMTP_PASSWORD` to that account's Gmail App Password, plus `SMTP_USERNAME`, `FARMCONNECT_PASSWORD_RESET_URL`, `FARMCONNECT_EMAIL_VERIFICATION_URL`, and `FARMCONNECT_PASSWORD_RESET_FROM`. The API never returns either token. Login activity audit logs, admin revenue analytics, image uploads, and live payment integration require additional services or endpoints. Product images currently use optional URLs. The simple WebSocket broker is intended for a single API instance; production horizontal scaling needs a shared broker. See [architecture.md](architecture.md) for the ERD and deployment notes.

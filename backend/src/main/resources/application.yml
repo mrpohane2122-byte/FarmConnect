@@ -14,6 +14,19 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  mail:
+    host: ${SMTP_HOST:smtp.gmail.com}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:supportkunal21@gmail.com}
+    password: ${SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:true}
+      mail.smtp.ssl.enable: ${SMTP_SSL:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 server:
   port: ${PORT:8080}
 farmconnect:
@@ -30,6 +43,13 @@ farmconnect:
     private-key: ${FARMCONNECT_PUSH_PRIVATE_KEY:}
     subject: ${FARMCONNECT_PUSH_SUBJECT:mailto:support@farmconnect.local}
   pii-encryption-key: ${FARMCONNECT_PII_ENCRYPTION_KEY:${FARMCONNECT_JWT_SECRET:dev-only-change-this-secret-before-deploy-32}}
+  password-reset:
+    expiration: ${FARMCONNECT_PASSWORD_RESET_EXPIRATION:PT30M}
+    reset-url: ${FARMCONNECT_PASSWORD_RESET_URL:http://localhost:5173/reset-password}
+    from: ${FARMCONNECT_PASSWORD_RESET_FROM:supportkunal21@gmail.com}
+  email-verification:
+    expiration: ${FARMCONNECT_EMAIL_VERIFICATION_EXPIRATION:PT24H}
+    url: ${FARMCONNECT_EMAIL_VERIFICATION_URL:http://localhost:5173/verify-email}
   bootstrap-admin:
     email: ${FARMCONNECT_ADMIN_EMAIL:}
     password: ${FARMCONNECT_ADMIN_PASSWORD:}

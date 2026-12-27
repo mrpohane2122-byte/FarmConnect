@@ -58,9 +58,9 @@ export default function Dashboard({ requiredRole, pending = false, pendingRole =
 
   if (pending) {
     if (role !== pendingRole) return <Navigate to="/login" replace />;
-    const pendingTitle = pendingRole === "DELIVERY_PARTNER" ? "Delivery partner application" : "Farmer application";
+    const pendingTitle = pendingRole === "DELIVERY_PARTNER" ? "Driver application" : "Farmer application";
     const pendingMessage = pendingRole === "DELIVERY_PARTNER"
-      ? "Your delivery partner details are with our team for review. We’ll activate your account after approval."
+      ? "Your driver details are with our team for review. We’ll activate your account after approval."
       : "Your farm details are with our team for review. We’ll activate your farmer account after approval.";
     return (
       <main className="auth-page">
@@ -99,7 +99,7 @@ export default function Dashboard({ requiredRole, pending = false, pendingRole =
     ADMIN: ["Admin workspace", "Your marketplace, at a glance.", "Review farmer applications and keep an eye on marketplace activity."],
     FARMER: ["Farmer workspace", "Welcome to your farm.", "Post this season’s harvest and manage incoming orders."],
     CONSUMER: ["Your account", "Good to have you here.", "See your FarmConnect orders and delivery details."],
-    DELIVERY_PARTNER: ["Delivery partner workspace", "Deliver good things.", "Choose nearby farm pickups and keep customers updated."],
+    DELIVERY_PARTNER: ["Driver workspace", "Deliver good things.", "Choose nearby farm pickups and keep customers updated."],
   };
   const consumerOrdersLabels = ["YOUR PURCHASES", "My Orders", "Orders placed in the last 30 days."];
   const [eyebrow, title, description] = role === "CONSUMER" && ordersOnly

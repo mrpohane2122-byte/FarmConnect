@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import Home from "./pages/Home.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
+import PasswordResetPage from "./pages/PasswordResetPage.jsx";
+import EmailVerificationPage from "./pages/EmailVerificationPage.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 
 export default function App() {
@@ -10,6 +12,9 @@ export default function App() {
       <Route path="/auth" element={<AuthPage initialMode="choose" />} />
       <Route path="/signup" element={<AuthPage initialMode="register" />} />
       <Route path="/login" element={<AuthPage initialMode="login" />} />
+      <Route path="/forgot-password" element={<PasswordResetPage mode="forgot" />} />
+      <Route path="/reset-password" element={<PasswordResetPage mode="reset" />} />
+      <Route path="/verify-email" element={<EmailVerificationPage />} />
       <Route path="/consumer/dashboard" element={<Dashboard requiredRole="CONSUMER" />} />
       <Route path="/consumer/orders" element={<Dashboard requiredRole="CONSUMER" ordersOnly />} />
       <Route path="/farmer/dashboard" element={<Dashboard requiredRole="FARMER" />} />
