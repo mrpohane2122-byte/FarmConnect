@@ -121,7 +121,8 @@ export default function AuthPage({ initialMode }) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryRole = searchParams.get("role");
-  const validQueryRole = ["FARMER", "CONSUMER", "DELIVERY_PARTNER"].includes(queryRole) ? queryRole : "";
+  const normalizedQueryRole = queryRole === "DRIVER" ? "DELIVERY_PARTNER" : queryRole;
+  const validQueryRole = ["FARMER", "CONSUMER", "DELIVERY_PARTNER"].includes(normalizedQueryRole) ? normalizedQueryRole : "";
   const [mode, setMode] = useState(initialMode === "register" && !validQueryRole ? "choose" : initialMode);
   const [role, setRole] = useState(validQueryRole);
   const [form, setForm] = useState(emptyForm);
@@ -145,7 +146,12 @@ export default function AuthPage({ initialMode }) {
     }
   }, [initialMode, validQueryRole]);
 
-  const finishAuthentication = useCallback((response) => {
+  const finishAuthentication = useCallback((response, email = "") => {
+    if (response.emailVerified === false) {
+      saveSession({ ...response, token: null, refreshToken: null });
+      navigate(`/verify-email?email=${encodeURIComponent(email)}`, { replace: true });
+      return;
+    }
     if (["FARMER", "DELIVERY_PARTNER"].includes(response.role) && response.status === "PENDING_APPROVAL") {
       saveSession({ ...response, token: null, refreshToken: null });
       navigate(response.role === "FARMER" ? "/farmer/pending" : "/delivery-partner/pending", { replace: true });
@@ -175,7 +181,7 @@ export default function AuthPage({ initialMode }) {
     setBusy(true);
     try {
       const { data } = await authApi.login(credentials);
-      finishAuthentication(data);
+      finishAuthentication(data, credentials.email);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "We couldn’t sign you in. Check your details and try again.");
     } finally {
@@ -215,7 +221,7 @@ export default function AuthPage({ initialMode }) {
         consumer: null,
         farmer,
       });
-      finishAuthentication(data);
+      finishAuthentication(data, form.email);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "We couldn’t create your account. Please check the form and try again.");
     } finally {
@@ -284,7 +290,7 @@ export default function AuthPage({ initialMode }) {
             <div className="role-choices">
               <RoleChoice title="Farmer" description="Share your harvest with local homes." icon={Tractor} onClick={() => chooseRole("FARMER")} />
               <RoleChoice title="User" description="Find fresh food from nearby farms." icon={ShoppingBag} onClick={() => chooseRole("CONSUMER")} />
-              <RoleChoice title="Delivery partner" description="Pick up and deliver local orders." icon={Truck} onClick={() => chooseRole("DELIVERY_PARTNER")} />
+              <RoleChoice title="Driver" description="Pick up and deliver local orders." icon={Truck} onClick={() => chooseRole("DELIVERY_PARTNER")} />
             </div>
             <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
           </div>
@@ -306,10 +312,14 @@ export default function AuthPage({ initialMode }) {
               </button>
             </form>
             <div className="auth-join-links">
+              <Link to="/forgot-password">Forgot your password?</Link>
+              <Link to="/verify-email">Resend verification email</Link>
+            </div>
+            <div className="auth-join-links">
               <span>New user?</span>
               <Link to="/signup?role=CONSUMER">Join as Consumer</Link>
               <Link to="/signup?role=FARMER">Join as Farmer</Link>
-              <Link to="/signup?role=DELIVERY_PARTNER">Join as Delivery Partner</Link>
+              <Link to="/signup?role=DRIVER">Join as Driver</Link>
             </div>
           </div>
         )}
@@ -320,9 +330,9 @@ export default function AuthPage({ initialMode }) {
               <ArrowLeft size={14} /> Change role
             </button>
             <p className="eyebrow">{role === "FARMER" ? "GROW WITH US" : role === "DELIVERY_PARTNER" ? "DELIVER GOOD THINGS" : "WELCOME TO THE TABLE"}</p>
-            <h1>Join as a <em>{role === "FARMER" ? "farmer." : role === "DELIVERY_PARTNER" ? "delivery partner." : "consumer."}</em></h1>
+            <h1>Join as a <em>{role === "FARMER" ? "farmer." : role === "DELIVERY_PARTNER" ? "driver." : "consumer."}</em></h1>
             {role === "FARMER" && <p className="auth-description">Farmer accounts are activated after our team reviews your farm application.</p>}
-            {role === "DELIVERY_PARTNER" && <p className="auth-description">Delivery partner accounts are activated after our team reviews your application.</p>}
+            {role === "DELIVERY_PARTNER" && <p className="auth-description">Driver accounts are activated after our team reviews your application.</p>}
             <GoogleSignIn onCredential={onGoogleCredential} disabled={busy} />
             <div className="auth-divider"><span />OR SIGN UP WITH EMAIL<span /></div>
             <form className="auth-form" onSubmit={submitRegistration}>
@@ -353,7 +363,7 @@ export default function AuthPage({ initialMode }) {
               </div>
               {error && <ErrorMessage>{error}</ErrorMessage>}
               <button className="button button-dark auth-submit" type="submit" disabled={busy}>
-                {busy ? "Creating your account…" : role === "FARMER" ? "Submit farm application" : role === "DELIVERY_PARTNER" ? "Submit delivery partner application" : "Create account"} <ArrowRight size={16} />
+                {busy ? "Creating your account…" : role === "FARMER" ? "Submit farm application" : role === "DELIVERY_PARTNER" ? "Submit driver application" : "Create account"} <ArrowRight size={16} />
               </button>
             </form>
             <div className="auth-join-links"><span>Already a member?</span><Link to="/login">Sign in</Link></div>

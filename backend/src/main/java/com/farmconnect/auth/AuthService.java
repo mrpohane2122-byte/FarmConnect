@@ -38,12 +38,15 @@ public class AuthService {
     private final FarmerProfileRepository farmers;
     private final JdbcTemplate jdbc;
     private final RefreshTokenRepository refreshTokens;
+    private final PasswordResetTokenRepository passwordResetTokens;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final GoogleIdentityTokenVerifier googleVerifier;
     private final PiiCipher piiCipher;
     private final Duration refreshExpiration;
+    private final Duration passwordResetExpiration;
+    private static final long MAX_PASSWORD_RESET_REQUESTS_PER_HOUR = 5;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AuthService(
@@ -51,22 +54,26 @@ public class AuthService {
             FarmerProfileRepository farmers,
             JdbcTemplate jdbc,
             RefreshTokenRepository refreshTokens,
+            PasswordResetTokenRepository passwordResetTokens,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
             JwtService jwtService,
             GoogleIdentityTokenVerifier googleVerifier,
             PiiCipher piiCipher,
-            @Value("${farmconnect.jwt.refresh-expiration}") Duration refreshExpiration) {
+            @Value("${farmconnect.jwt.refresh-expiration}") Duration refreshExpiration,
+            @Value("${farmconnect.password-reset.expiration}") Duration passwordResetExpiration) {
         this.users = users;
         this.farmers = farmers;
         this.jdbc = jdbc;
         this.refreshTokens = refreshTokens;
+        this.passwordResetTokens = passwordResetTokens;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.googleVerifier = googleVerifier;
         this.piiCipher = piiCipher;
         this.refreshExpiration = refreshExpiration;
+        this.passwordResetExpiration = passwordResetExpiration;
     }
 
     @Transactional
@@ -102,7 +109,8 @@ public class AuthService {
                 phone,
                 consumer == null ? null : consumer.address().trim(),
                 consumer == null ? null : consumer.city().trim(),
-                consumer != null ? consumer.pincode().trim() : farmer == null ? null : farmer.pincode().trim()));
+                consumer != null ? consumer.pincode().trim() : farmer == null ? null : farmer.pincode().trim(),
+                false));
         if (farmer != null) {
             farmers.save(toFarmerProfile(user, farmer));
         }
@@ -152,7 +160,8 @@ public class AuthService {
                     phone,
                     consumer == null ? null : consumer.address().trim(),
                     consumer == null ? null : consumer.city().trim(),
-                    consumer != null ? consumer.pincode().trim() : farmer == null ? null : farmer.pincode().trim()));
+                    consumer != null ? consumer.pincode().trim() : farmer == null ? null : farmer.pincode().trim(),
+                    true));
             if (farmer != null) {
                 farmers.save(toFarmerProfile(user, farmer));
             }
@@ -165,6 +174,7 @@ public class AuthService {
             }
             user.setGoogleId(identity.subject());
             user.setProvider(AuthProvider.GOOGLE);
+            user.setEmailVerified(true);
         }
         if (user.getRole() == UserRole.DELIVERY_PARTNER) {
             ensureDeliveryPartnerProfile(user);
@@ -199,9 +209,62 @@ public class AuthService {
         refreshTokens.findByTokenHashAndRevokedAtIsNull(hash(rawToken)).ifPresent(RefreshToken::revoke);
     }
 
+    @Transactional
+    public PasswordResetRequest forgotPassword(String email) {
+        String normalizedEmail = email.trim().toLowerCase();
+        UserAccount user = users.findByEmailIgnoreCase(normalizedEmail).orElse(null);
+        String resetToken = null;
+        if (user != null && user.getStatus() != AccountStatus.SUSPENDED) {
+            long recentRequests = passwordResetTokens.countByUserIdAndCreatedAtAfter(
+                    user.getId(), Instant.now().minus(Duration.ofHours(1)));
+            if (recentRequests >= MAX_PASSWORD_RESET_REQUESTS_PER_HOUR) {
+                return new PasswordResetRequest(normalizedEmail, null);
+            }
+            passwordResetTokens.findAllByUserIdAndUsedAtIsNull(user.getId())
+                    .forEach(PasswordResetToken::markUsed);
+            byte[] randomToken = new byte[32];
+            secureRandom.nextBytes(randomToken);
+            resetToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomToken);
+            passwordResetTokens.save(new PasswordResetToken(
+                    user.getId(),
+                    hash(resetToken),
+                    Instant.now().plus(passwordResetExpiration)));
+        }
+        return new PasswordResetRequest(normalizedEmail, resetToken);
+    }
+
+    @Transactional
+    public String resetPassword(String rawToken, String password) {
+        validatePasswordSize(password);
+        PasswordResetToken resetToken = passwordResetTokens
+                .findByTokenHashAndUsedAtIsNull(hash(rawToken))
+                .orElseThrow(() -> invalidResetToken());
+        if (!resetToken.getExpiresAt().isAfter(Instant.now())) {
+            resetToken.markUsed();
+            throw invalidResetToken();
+        }
+        UserAccount user = users.findById(resetToken.getUserId())
+                .orElseThrow(() -> invalidResetToken());
+        if (user.getStatus() == AccountStatus.SUSPENDED) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account has been suspended");
+        }
+        user.setPasswordHash(passwordEncoder.encode(password));
+        resetToken.markUsed();
+        refreshTokens.findAllByUserIdAndRevokedAtIsNull(user.getId())
+                .forEach(RefreshToken::revoke);
+        return user.getEmail();
+    }
+
+    @Transactional
+    public void invalidatePasswordResetToken(String rawToken) {
+        passwordResetTokens.findByTokenHashAndUsedAtIsNull(hash(rawToken))
+                .ifPresent(PasswordResetToken::markUsed);
+    }
+
     private AuthResponse response(UserAccount user) {
-        if (user.getStatus() != AccountStatus.ACTIVE) {
-            return new AuthResponse(null, null, user.getRole().name(), user.getStatus().name(), user.getName());
+        if (!user.isEnabled()) {
+            return new AuthResponse(
+                    null, null, user.getRole().name(), user.getStatus().name(), user.getName(), user.isEmailVerified());
         }
         byte[] randomToken = new byte[48];
         secureRandom.nextBytes(randomToken);
@@ -215,7 +278,8 @@ public class AuthService {
                 refreshToken,
                 user.getRole().name(),
                 user.getStatus().name(),
-                user.getName());
+                user.getName(),
+                user.isEmailVerified());
     }
 
     private FarmerProfile toFarmerProfile(UserAccount user, FarmerDetails details) {
@@ -253,6 +317,15 @@ public class AuthService {
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must not exceed 72 UTF-8 bytes");
         }
+    }
+
+    private ResponseStatusException invalidResetToken() {
+        return new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "The password reset link is invalid or has expired");
+    }
+
+    public record PasswordResetRequest(String email, String resetToken) {
     }
 
     private AccountStatus statusFor(UserRole role) {

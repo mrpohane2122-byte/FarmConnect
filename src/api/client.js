@@ -63,6 +63,10 @@ export const authApi = {
       ? apiClient.post("/auth/logout", { refreshToken })
       : Promise.resolve();
   },
+  forgotPassword: (email) => apiClient.post("/auth/forgot-password", { email }),
+  resetPassword: (token, password) => apiClient.post("/auth/reset-password", { token, password }),
+  requestEmailVerification: (email) => apiClient.post("/auth/email-verification/request", { email }),
+  verifyEmail: (token) => apiClient.post("/auth/email-verification/verify", { token }),
   pendingFarmers: () => apiClient.get("/admin/farmers/pending"),
   approveFarmer: (id) => apiClient.patch(`/admin/farmers/${id}/approve`),
   pendingDeliveryPartners: () => apiClient.get("/admin/delivery-partners/pending"),
