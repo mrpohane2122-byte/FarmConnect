@@ -1,9 +1,21 @@
-node_modules/
-dist/
+# Maven installation
+.tools/
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+
+# Dependencies
+node_modules/
+
+# Build outputs
 target/
-.idea/
+dist/
+
+# IDE files
 .vscode/
+.idea/
+
+# Logs
 *.log

@@ -47,9 +47,9 @@ export default function EmailVerificationPage() {
     <main className="auth-page auth-page-wide">
       <Link to="/" className="auth-back"><ArrowLeft size={16} /> Back to the marketplace</Link>
       <section className="auth-card auth-card-wide">
-        <Link className="brand" to="/" aria-label="FarmConnect home">
-          <span className="brand-mark"><Sprout size={21} strokeWidth={2.2} /></span>
-          <span>farm<span>connect</span></span>
+        <Link className="brand" to="/" aria-label="FarmFresh home">
+          <span className="brand-mark"><Sprout size={21} strokeWidth={2.35} /></span>
+          <span>farm<span>fresh</span></span>
         </Link>
         <div className="auth-step">
           <p className="eyebrow">ACCOUNT SECURITY</p>
@@ -71,7 +71,7 @@ export default function EmailVerificationPage() {
             <>
               <p className="auth-description">
                 {token
-                  ? "Confirm your email address to activate your FarmConnect account."
+                  ? "Confirm your email address to activate your FarmFresh account."
                   : "Enter your account email and we’ll send a fresh verification link if your account needs one."}
               </p>
               <form className="auth-form" onSubmit={submit}>

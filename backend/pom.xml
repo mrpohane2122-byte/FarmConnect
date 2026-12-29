@@ -9,9 +9,9 @@
     <relativePath/>
   </parent>
   <groupId>com.farmconnect</groupId>
-  <artifactId>farmconnect-api</artifactId>
+  <artifactId>farmfresh-api</artifactId>
   <version>0.1.0</version>
-  <name>FarmConnect API</name>
+  <name>FarmFresh API</name>
   <description>Farmer-to-consumer marketplace API</description>
   <properties>
     <java.version>17</java.version>
@@ -69,6 +69,16 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.cloudinary</groupId>
+      <artifactId>cloudinary-http44</artifactId>
+      <version>1.39.0</version>
+    </dependency>
+    <dependency>
+      <groupId>com.twelvemonkeys.imageio</groupId>
+      <artifactId>imageio-webp</artifactId>
+      <version>3.10.1</version>
     </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>

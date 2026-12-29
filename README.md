@@ -1,8 +1,8 @@
-# FarmConnect
+# FarmFresh
 
 **Connecting Farms Directly to Consumers.**
 
-FarmConnect is a farmer-to-consumer marketplace starter: a responsive React storefront, Spring Boot 3 API, PostgreSQL schema, role-based JWT authentication, farmer approval, Google Identity Services sign-in, and local Docker deployment.
+FarmFresh is a farmer-to-consumer marketplace starter: a responsive React storefront, Spring Boot 3 API, PostgreSQL schema, role-based JWT authentication, farmer approval, Google Identity Services sign-in, and local Docker deployment.
 
 ## Run locally
 
@@ -41,7 +41,7 @@ The backend reads `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `FAR
 
 Email recovery and verification use Gmail SMTP at `smtp.gmail.com:587`, with `supportkunal21@gmail.com` as the sender. Set `SMTP_PASSWORD` to a Gmail App Password (not your regular Google password); enable 2-Step Verification on that Google account before creating an App Password. Verification links expire after 24 hours, while password reset links expire after 30 minutes. Never commit SMTP credentials.
 
-Google sign-in requires a Google OAuth Web client ID configured as `GOOGLE_CLIENT_ID` for the backend and `VITE_GOOGLE_CLIENT_ID` for the Vite app. Add your local app origins (`http://localhost:5173` and, for Docker, `http://localhost:8088`) to the OAuth client’s authorized JavaScript origins. The server verifies Google ID-token signature, issuer, audience, expiry, and verified-email claim before issuing FarmConnect tokens.
+Google sign-in requires a Google OAuth Web client ID configured as `GOOGLE_CLIENT_ID` for the backend and `VITE_GOOGLE_CLIENT_ID` for the Vite app. Add your local app origins (`http://localhost:5173` and, for Docker, `http://localhost:8088`) to the OAuth client’s authorized JavaScript origins. The server verifies Google ID-token signature, issuer, audience, expiry, and verified-email claim before issuing FarmFresh tokens.
 
 Interactive maps and map-based location selection use Google Maps JavaScript API. Enable the Maps JavaScript API and billing in Google Cloud, then set `VITE_GOOGLE_MAPS_API_KEY` in the local `.env` and restart Vite. This browser key is included in frontend assets: restrict it by HTTP referrer to your development/deployment host and by API to Maps JavaScript API. The Google sign-in client ID is not a Maps key. Until configured, location can still be set with browser GPS or the latitude/longitude fields.
 

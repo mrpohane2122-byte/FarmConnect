@@ -64,7 +64,7 @@ export default function useOrderWebSocket({
       onWebSocketClose: () => setConnected(false),
       onStompError: (frame) => {
         setConnected(false);
-        console.error("FarmConnect realtime connection failed:", frame.headers.message);
+        console.error("FarmFresh realtime connection failed:", frame.headers.message);
       },
     });
 

@@ -79,11 +79,40 @@ export const productsApi = {
   create: (product) => apiClient.post("/farmer/products", product),
   update: (id, product) => apiClient.put(`/farmer/products/${id}`, product),
   remove: (id) => apiClient.delete(`/farmer/products/${id}`),
+  uploadImage: (id, file, onUploadProgress) => {
+    const data = new FormData();
+    data.append("file", file);
+    return apiClient.post(`/farmer/products/${id}/images`, data, {
+      headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress,
+    });
+  },
+  deleteImage: (id, imageId) => apiClient.delete(
+    imageId ? `/farmer/products/${id}/images/${imageId}` : `/farmer/products/${id}/images`,
+  ),
 };
 
 export const farmerProfileApi = {
   get: () => apiClient.get("/farmer/profile"),
   update: (profile) => apiClient.put("/farmer/profile", profile),
+  uploadCover: (file, onUploadProgress) => {
+    const data = new FormData();
+    data.append("file", file);
+    return apiClient.post("/farmer/profile/cover", data, {
+      headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress,
+    });
+  },
+  deleteCover: () => apiClient.delete("/farmer/profile/cover"),
+  uploadGallery: (file, onUploadProgress) => {
+    const data = new FormData();
+    data.append("file", file);
+    return apiClient.post("/farmer/profile/gallery", data, {
+      headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress,
+    });
+  },
+  deleteGallery: (imageId) => apiClient.delete(`/farmer/profile/gallery/${imageId}`),
 };
 
 export const reviewsApi = {

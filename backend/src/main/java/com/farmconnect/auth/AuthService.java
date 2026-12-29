@@ -187,20 +187,20 @@ public class AuthService {
 
     @Transactional
     public AuthResponse refresh(String rawToken) {
-        RefreshToken oldToken = refreshTokens.findByTokenHashAndRevokedAtIsNull(hash(rawToken))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token is invalid"));
-        if (!oldToken.getExpiresAt().isAfter(Instant.now())) {
-            oldToken.revoke();
+        Instant consumedAt = Instant.now();
+        String tokenHash = hash(rawToken);
+        int consumed = refreshTokens.consumeIfValid(tokenHash, consumedAt);
+        if (consumed != 1) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token has expired");
         }
+        RefreshToken consumedToken = refreshTokens.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token is invalid"));
 
-        UserAccount user = users.findById(oldToken.getUserId())
+        UserAccount user = users.findById(consumedToken.getUserId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));
         if (!user.isEnabled()) {
-            oldToken.revoke();
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is not active");
         }
-        oldToken.revoke();
         return response(user);
     }
 

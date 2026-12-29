@@ -36,5 +36,6 @@ public class ProductController {
             String unit,
             int stockQuantity,
             LocalDate harvestDate,
-            String imageUrl) {}
+            String imageUrl,
+            UUID imageId) {}
 }

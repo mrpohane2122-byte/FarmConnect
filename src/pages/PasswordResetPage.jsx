@@ -55,9 +55,9 @@ export default function PasswordResetPage({ mode }) {
     <main className="auth-page auth-page-wide">
       <Link to="/" className="auth-back"><ArrowLeft size={16} /> Back to the marketplace</Link>
       <section className="auth-card auth-card-wide">
-        <Link className="brand" to="/" aria-label="FarmConnect home">
-          <span className="brand-mark"><Sprout size={21} strokeWidth={2.2} /></span>
-          <span>farm<span>connect</span></span>
+        <Link className="brand" to="/" aria-label="FarmFresh home">
+          <span className="brand-mark"><Sprout size={21} strokeWidth={2.35} /></span>
+          <span>farm<span>fresh</span></span>
         </Link>
         {mode === "forgot" ? (
           <div className="auth-step">

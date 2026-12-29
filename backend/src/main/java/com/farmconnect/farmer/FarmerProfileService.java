@@ -4,6 +4,7 @@ import com.farmconnect.user.AccountStatus;
 import com.farmconnect.user.UserAccount;
 import com.farmconnect.user.UserAccountRepository;
 import com.farmconnect.user.UserRole;
+import com.farmconnect.images.ImageUploadService;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -21,12 +22,17 @@ public class FarmerProfileService {
     private final FarmerProfileRepository farmers;
     private final UserAccountRepository users;
     private final JdbcTemplate jdbc;
+    private final ImageUploadService images;
 
     public FarmerProfileService(
-            FarmerProfileRepository farmers, UserAccountRepository users, JdbcTemplate jdbc) {
+            FarmerProfileRepository farmers,
+            UserAccountRepository users,
+            JdbcTemplate jdbc,
+            ImageUploadService images) {
         this.farmers = farmers;
         this.users = users;
         this.jdbc = jdbc;
+        this.images = images;
     }
 
     @Transactional(readOnly = true)
@@ -92,6 +98,7 @@ public class FarmerProfileService {
                 ? null
                 : new double[]{result.getDouble("latitude"), result.getDouble("longitude")}, farmer.getId());
         double[] location = coordinates.isEmpty() ? null : coordinates.get(0);
+        ImageUploadService.FarmImagesResponse imageData = images.farmImagesFor(user);
         return new FarmerProfileResponse(
                 user.getName(),
                 user.getEmail(),
@@ -106,7 +113,9 @@ public class FarmerProfileService {
                 farmer.getPrimaryCrops(),
                 farmer.getApprovalStatus(),
                 location == null ? null : location[0],
-                location == null ? null : location[1]);
+                location == null ? null : location[1],
+                imageData.cover() == null ? null : imageData.cover().url(),
+                imageData.gallery());
     }
 
     private String nullableTrim(String value) {
@@ -155,6 +164,8 @@ public class FarmerProfileService {
             String primaryCrops,
             String approvalStatus,
             Double latitude,
-            Double longitude) {
+            Double longitude,
+            String coverUrl,
+            List<ImageUploadService.ImageResponse> gallery) {
     }
 }
