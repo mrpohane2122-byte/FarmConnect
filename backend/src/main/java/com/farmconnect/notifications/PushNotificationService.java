@@ -17,6 +17,8 @@ import org.springframework.web.server.ResponseStatusException;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.net.URI;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.Security;
@@ -82,8 +84,11 @@ public class PushNotificationService {
             endpoint = URI.create(request.endpoint());
             Base64.getUrlDecoder().decode(request.p256dh());
             Base64.getUrlDecoder().decode(request.auth());
+            validatePushEndpoint(endpoint);
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The browser push subscription is invalid");
+        } catch (UnknownHostException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Push endpoint host could not be resolved");
         }
         if (!"https".equalsIgnoreCase(endpoint.getScheme()) || endpoint.getHost() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Push endpoint must use HTTPS");
@@ -123,6 +128,7 @@ public class PushNotificationService {
 
     private void send(PushSubscription subscription, byte[] payload) {
         try {
+            validatePushEndpoint(URI.create(subscription.endpoint()));
             Notification notification = new Notification(
                     subscription.endpoint(),
                     Utils.loadPublicKey(subscription.p256dh()),
@@ -137,9 +143,68 @@ public class PushNotificationService {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             LOGGER.error("Web Push delivery was interrupted.", exception);
+        } catch (UnknownHostException exception) {
+            LOGGER.warn("Push subscription host could not be resolved; removing unsafe subscription.");
+            jdbc.update("DELETE FROM push_subscriptions WHERE id = ?", subscription.id());
+        } catch (IllegalArgumentException exception) {
+            LOGGER.warn("Removing push subscription with a disallowed endpoint.");
+            jdbc.update("DELETE FROM push_subscriptions WHERE id = ?", subscription.id());
         } catch (GeneralSecurityException | IOException | org.jose4j.lang.JoseException | ExecutionException exception) {
             LOGGER.error("Could not deliver a Web Push notification.", exception);
         }
+    }
+
+    private void validatePushEndpoint(URI endpoint) throws UnknownHostException {
+        if (!"https".equalsIgnoreCase(endpoint.getScheme())
+                || endpoint.getHost() == null
+                || endpoint.getRawUserInfo() != null
+                || (endpoint.getPort() != -1 && endpoint.getPort() != 443)) {
+            throw new IllegalArgumentException("Push endpoint must use an approved HTTPS provider");
+        }
+        String host = endpoint.getHost().toLowerCase(java.util.Locale.ROOT).replaceFirst("\\.$", "");
+        if (!isApprovedPushHost(host)) {
+            throw new IllegalArgumentException("Push endpoint host is not approved");
+        }
+        for (InetAddress address : InetAddress.getAllByName(host)) {
+            if (isInternalAddress(address)) {
+                throw new IllegalArgumentException("Push endpoint resolves to an internal address");
+            }
+        }
+    }
+
+    private boolean isApprovedPushHost(String host) {
+        return host.equals("fcm.googleapis.com")
+                || host.equals("updates.push.services.mozilla.com")
+                || host.equals("push.services.mozilla.com")
+                || host.equals("web.push.apple.com")
+                || host.endsWith(".notify.windows.com")
+                || host.endsWith(".wns.windows.com");
+    }
+
+    private boolean isInternalAddress(InetAddress address) {
+        if (address.isAnyLocalAddress()
+                || address.isLoopbackAddress()
+                || address.isLinkLocalAddress()
+                || address.isSiteLocalAddress()
+                || address.isMulticastAddress()) {
+            return true;
+        }
+        byte[] bytes = address.getAddress();
+        if (bytes.length == 4) {
+            int first = bytes[0] & 0xff;
+            int second = bytes[1] & 0xff;
+            return first == 0
+                    || first == 10
+                    || first == 127
+                    || (first == 169 && second == 254)
+                    || (first == 172 && second >= 16 && second <= 31)
+                    || (first == 192 && second == 168)
+                    || (first == 100 && second >= 64 && second <= 127)
+                    || (first == 192 && second == 0)
+                    || (first == 198 && (second == 18 || second == 19))
+                    || (first >= 224);
+        }
+        return false;
     }
 
     private byte[] serializePayload(String title, String message, UUID orderId) {

@@ -38,9 +38,9 @@ public class PasswordResetEmailService {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
         message.setTo(recipient);
-        message.setSubject("Reset your FarmConnect password");
+        message.setSubject("Reset your FarmFresh password");
         message.setText("""
-                We received a request to reset your FarmConnect password.
+                We received a request to reset your FarmFresh password.
 
                 Use this link within 30 minutes:
                 %s
@@ -65,9 +65,9 @@ public class PasswordResetEmailService {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
         message.setTo(recipient);
-        message.setSubject("Verify your FarmConnect email");
+        message.setSubject("Verify your FarmFresh email");
         message.setText("""
-                Verify your email address to activate your FarmConnect account:
+                Verify your email address to activate your FarmFresh account:
 
                 %s
 
@@ -86,11 +86,11 @@ public class PasswordResetEmailService {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
         message.setTo(recipient);
-        message.setSubject("Your FarmConnect password was changed");
+        message.setSubject("Your FarmFresh password was changed");
         message.setText("""
-                Your FarmConnect password was changed successfully.
+                Your FarmFresh password was changed successfully.
 
-                If you did not make this change, contact FarmConnect support immediately.
+                If you did not make this change, contact FarmFresh support immediately.
                 """);
         try {
             mailSender.send(message);

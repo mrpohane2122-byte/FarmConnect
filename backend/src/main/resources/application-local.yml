@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+
+farmconnect:
+  jwt:
+    secret: ${FARMCONNECT_JWT_SECRET}
+  pii-encryption-key: ${FARMCONNECT_PII_ENCRYPTION_KEY}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import NotificationBell from "../components/NotificationBell.jsx";
+import ImageUpload from "../components/ImageUpload.jsx";
 import {
   authApi,
   clearSession,
@@ -66,7 +67,7 @@ export default function Dashboard({ requiredRole, pending = false, pendingRole =
       <main className="auth-page">
         <Link to="/" className="auth-back"><ArrowLeft size={16} /> Back to the marketplace</Link>
         <section className="auth-card">
-          <Link className="brand" to="/" aria-label="FarmConnect home"><span className="brand-mark"><Sprout size={21} /></span><span>farm<span>connect</span></span></Link>
+          <Link className="brand" to="/" aria-label="FarmFresh home"><span className="brand-mark"><Sprout size={21} strokeWidth={2.35} /></span><span>farm<span>fresh</span></span></Link>
           <div className="auth-illustration"><Clock3 size={27} /><span>{pendingTitle.toUpperCase()}</span></div>
           <p className="eyebrow">THANK YOU FOR APPLYING</p>
           <h1>One step <em>closer.</em></h1>
@@ -98,7 +99,7 @@ export default function Dashboard({ requiredRole, pending = false, pendingRole =
   const labels = {
     ADMIN: ["Admin workspace", "Your marketplace, at a glance.", "Review farmer applications and keep an eye on marketplace activity."],
     FARMER: ["Farmer workspace", "Welcome to your farm.", "Post this season’s harvest and manage incoming orders."],
-    CONSUMER: ["Your account", "Good to have you here.", "See your FarmConnect orders and delivery details."],
+    CONSUMER: ["Your account", "Good to have you here.", "See your FarmFresh orders and delivery details."],
     DELIVERY_PARTNER: ["Driver workspace", "Deliver good things.", "Choose nearby farm pickups and keep customers updated."],
   };
   const consumerOrdersLabels = ["YOUR PURCHASES", "My Orders", "Orders placed in the last 30 days."];
@@ -109,7 +110,7 @@ export default function Dashboard({ requiredRole, pending = false, pendingRole =
   return (
     <main className="portal-page">
       <header className="portal-header">
-        <Link to="/" className="brand"><span className="brand-mark"><Sprout size={21} /></span><span>farm<span>connect</span></span></Link>
+        <Link to="/" className="brand"><span className="brand-mark"><Sprout size={21} strokeWidth={2.35} /></span><span>farm<span>fresh</span></span></Link>
         <div className="portal-account">
           <span>{name}</span>
           <NotificationBell />
@@ -204,6 +205,7 @@ function FarmerWorkspace({ onProfileNameChange }) {
   const [rejecting, setRejecting] = useState("");
   const [rejectionReason, setRejectionReason] = useState("OUT_OF_STOCK");
   const [rejectionDetails, setRejectionDetails] = useState("");
+  const productImageRef = useRef(null);
 
   const reload = async () => {
     const [productResponse, orderResponse, analyticsResponse, notificationResponse, reviewResponse] = await Promise.all([
@@ -268,6 +270,7 @@ function FarmerWorkspace({ onProfileNameChange }) {
     event.preventDefault();
     setMessage("");
     setSaving(true);
+    let uploadFailed = false;
     try {
       const { data } = await productsApi.create({
         ...form,
@@ -276,9 +279,17 @@ function FarmerWorkspace({ onProfileNameChange }) {
         harvestDate: form.harvestDate || null,
         imageUrl: form.imageUrl || null,
       });
-      setProducts((current) => [...current, data].sort((a, b) => a.name.localeCompare(b.name)));
+      let product = data;
+      try {
+        const upload = await productImageRef.current?.uploadSelectedFile(data.id);
+        if (upload?.data) product = { ...data, imageUrl: upload.data.url, imageId: upload.data.id };
+      } catch {
+        uploadFailed = true;
+        setMessage("Your product was published, but the image upload failed. You can retry it below.");
+      }
+      setProducts((current) => [...current, product].sort((a, b) => a.name.localeCompare(b.name)));
       setForm(emptyProduct);
-      setMessage("Your harvest listing is now live in the marketplace.");
+      if (!uploadFailed) setMessage("Your harvest listing is now live in the marketplace.");
     } catch (error) {
       setMessage(error.response?.data?.message || "Couldn’t publish this product. Check the details and try again.");
     } finally {
@@ -374,7 +385,7 @@ function FarmerWorkspace({ onProfileNameChange }) {
       <style>body{font:14px Arial,sans-serif;max-width:760px;margin:40px auto;color:#263d2e}
       h1{font-size:24px}table{width:100%;border-collapse:collapse;margin:24px 0}
       th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd} .total{text-align:right;font-size:18px}</style>
-      </head><body><h1>FarmConnect invoice</h1><p>Invoice date: ${safe(new Date().toLocaleDateString())}</p>
+      </head><body><h1>FarmFresh invoice</h1><p>Invoice date: ${safe(new Date().toLocaleDateString())}</p>
       <p><strong>Order:</strong> ${safe(order.orderNumber)}<br><strong>Farm:</strong> ${safe(order.farmName)}
       <br><strong>Customer:</strong> ${safe(order.consumerName)}<br><strong>Delivery:</strong> ${safe(order.deliveryAddress)}</p>
       <table><thead><tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr></thead>
@@ -437,7 +448,14 @@ function FarmerWorkspace({ onProfileNameChange }) {
           <label>Available quantity<input required type="number" min="0" step="1" value={form.stockQuantity} onChange={(event) => setForm({ ...form, stockQuantity: event.target.value })} /></label>
           <label>Harvest date<input type="date" value={form.harvestDate} onChange={(event) => setForm({ ...form, harvestDate: event.target.value })} /></label>
           <label className="product-form-wide">Description<textarea maxLength="4000" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Tell shoppers what makes this harvest special." /></label>
-          <label className="product-form-wide">Image URL (optional)<input type="url" maxLength="2000" value={form.imageUrl} onChange={(event) => setForm({ ...form, imageUrl: event.target.value })} placeholder="https://…" /></label>
+          <div className="product-form-wide">
+            <ImageUpload
+              ref={productImageRef}
+              label="Product image"
+              description="A new upload replaces the URL-only image when you publish."
+              onUpload={(file, progress, productId) => productsApi.uploadImage(productId, file, progress)}
+            />
+          </div>
           <button className="button button-dark" type="submit" disabled={saving}>{saving ? "Publishing…" : "Publish listing"} <ArrowRight size={15} /></button>
         </form>
       </section>
@@ -451,8 +469,17 @@ function FarmerWorkspace({ onProfileNameChange }) {
         ) : (
           <div className="dashboard-list">
             {products.map((product) => (
-              <article className="dashboard-row" key={product.id}>
+              <article className="dashboard-row inventory-row" key={product.id}>
                 <div><strong>{product.name}</strong><span>₹{product.price} / {product.unit} · {product.stockQuantity} available · {product.category}{product.stockQuantity <= 5 ? " · LOW STOCK" : ""}</span></div>
+                <ImageUpload
+                  label="Product image"
+                  value={product.imageUrl}
+                  context={product.id}
+                  compact
+                  onUpload={(file, progress, productId) => productsApi.uploadImage(productId, file, progress)}
+                  onUploaded={(data) => setProducts((current) => current.map((item) =>
+                    item.id === product.id ? { ...item, imageUrl: data.url, imageId: data.id } : item))}
+                />
                 <button className="text-button" onClick={() => removeProduct(product.id)} aria-label={`Remove ${product.name}`}><Trash2 size={15} /> Remove</button>
               </article>
             ))}
@@ -588,6 +615,37 @@ function FarmerWorkspace({ onProfileNameChange }) {
             <label>Pincode<input required maxLength="16" value={profileForm.pincode} onChange={(event) => setProfileForm({ ...profileForm, pincode: event.target.value })} /></label>
             <label>Farm size (acres)<input required type="number" min="0.01" step="0.01" value={profileForm.farmSize} onChange={(event) => setProfileForm({ ...profileForm, farmSize: event.target.value })} /></label>
             <label className="product-form-wide">Primary crops<input required maxLength="1200" value={profileForm.primaryCrops} onChange={(event) => setProfileForm({ ...profileForm, primaryCrops: event.target.value })} /></label>
+            <div className="product-form-wide">
+              <ImageUpload
+                label="Farm cover image"
+                value={profile.coverUrl}
+                autoUpload
+                onUpload={(file, progress) => farmerProfileApi.uploadCover(file, progress)}
+                onUploaded={(data) => setProfile((current) => ({ ...current, coverUrl: data.url }))}
+                onRemove={() => farmerProfileApi.deleteCover()
+                  .then(() => setProfile((current) => ({ ...current, coverUrl: null })))}
+              />
+            </div>
+            <div className="product-form-wide">
+              <ImageUpload
+                label="Farm gallery"
+                description="Add up to 10 images."
+                multiple
+                maxItems={10}
+                currentImages={profile.gallery || []}
+                autoUpload
+                onUpload={(file, progress) => farmerProfileApi.uploadGallery(file, progress)}
+                onUploaded={(data) => setProfile((current) => ({
+                  ...current,
+                  gallery: [...(current.gallery || []), data],
+                }))}
+                onRemove={(imageId) => farmerProfileApi.deleteGallery(imageId)
+                  .then(() => setProfile((current) => ({
+                    ...current,
+                    gallery: (current.gallery || []).filter((image) => image.id !== imageId),
+                  })))}
+              />
+            </div>
             <div className="product-form-wide">
               <Suspense fallback={<p className="dashboard-message">Loading map…</p>}>
                 <CoordinatePicker

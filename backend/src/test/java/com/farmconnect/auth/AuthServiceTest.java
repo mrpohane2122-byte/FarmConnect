@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -370,6 +371,41 @@ class AuthServiceTest {
 
         assertEquals(400, exception.getStatusCode().value());
         assertNotNull(resetToken.getUsedAt());
+    }
+
+    @Test
+    void refreshConsumesAValidTokenOnlyOnce() {
+        java.util.UUID userId = java.util.UUID.randomUUID();
+        UserAccount user = new UserAccount(
+                "Asha Rao", "asha@example.com", "hash", null, AuthProvider.LOCAL,
+                UserRole.CONSUMER, AccountStatus.ACTIVE, null,
+                null, null, null);
+        RefreshToken consumedToken = new RefreshToken(
+                userId, "refresh-token-hash", Instant.now().plusSeconds(600));
+        when(refreshTokens.consumeIfValid(any(), any())).thenReturn(1, 0);
+        when(refreshTokens.findByTokenHash(any())).thenReturn(Optional.of(consumedToken));
+        when(users.findById(userId)).thenReturn(Optional.of(user));
+        when(jwtService.issueToken(user)).thenReturn("access-token");
+
+        AuthResponse first = authService.refresh("raw-refresh-token");
+        ResponseStatusException replay = assertThrows(
+                ResponseStatusException.class,
+                () -> authService.refresh("raw-refresh-token"));
+
+        assertNotNull(first.refreshToken());
+        assertEquals(401, replay.getStatusCode().value());
+        verify(refreshTokens, times(2)).consumeIfValid(any(), any());
+    }
+
+    @Test
+    void refreshRejectsARevokedOrExpiredToken() {
+        when(refreshTokens.consumeIfValid(any(), any())).thenReturn(0);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> authService.refresh("raw-refresh-token"));
+
+        assertEquals(401, exception.getStatusCode().value());
     }
 
     @Test

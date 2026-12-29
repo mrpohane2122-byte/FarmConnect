@@ -344,7 +344,7 @@ public class DeliveryDispatchService {
                 UPDATE farmer_orders
                 SET status = ?, updated_at = CURRENT_TIMESTAMP,
                     tracking_number = COALESCE(tracking_number, ?),
-                    courier_partner = 'FarmConnect',
+                    courier_partner = 'FarmFresh',
                     delivered_at = CASE WHEN ? = 'DELIVERED' THEN CURRENT_TIMESTAMP ELSE delivered_at END
                 WHERE id = ?
                 """, farmerOrderStatus,

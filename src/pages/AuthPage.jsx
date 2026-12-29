@@ -39,9 +39,9 @@ const emptyForm = {
 
 function Logo() {
   return (
-    <Link className="brand" to="/" aria-label="FarmConnect home">
-      <span className="brand-mark"><Sprout size={21} strokeWidth={2.2} /></span>
-      <span>farm<span>connect</span></span>
+    <Link className="brand" to="/" aria-label="FarmFresh home">
+      <span className="brand-mark"><Sprout size={21} strokeWidth={2.35} /></span>
+      <span>farm<span>fresh</span></span>
     </Link>
   );
 }
@@ -169,7 +169,7 @@ export default function AuthPage({ initialMode }) {
       DELIVERY_PARTNER: "/delivery/dashboard",
     }[response.role];
     if (!dashboard) {
-      setError("Your account has an unsupported role. Contact FarmConnect support.");
+      setError("Your account has an unsupported role. Contact FarmFresh support.");
       return;
     }
     navigate(dashboard, { replace: true });

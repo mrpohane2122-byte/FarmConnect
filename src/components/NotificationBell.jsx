@@ -30,7 +30,7 @@ export default function NotificationBell() {
     void reload();
     if (localStorage.getItem("farmconnect-notification-sound") === "on") playChime();
     if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-      new Notification(event.title || "FarmConnect update", { body: event.message || "" });
+      new Notification(event.title || "FarmFresh update", { body: event.message || "" });
     }
   }, [reload]);
 

@@ -46,7 +46,7 @@ public class AdminBootstrap implements ApplicationRunner {
         }
         if (!users.existsByEmailIgnoreCase(email)) {
             users.save(new UserAccount(
-                    "FarmConnect Admin",
+                    "FarmFresh Admin",
                     email.trim().toLowerCase(),
                     passwordEncoder.encode(password),
                     null,

@@ -32,9 +32,9 @@ const CoordinatePicker = lazy(() => import("../components/CoordinatePicker.jsx")
 
 function Logo() {
   return (
-    <Link className="brand" to="/" aria-label="FarmConnect home">
-      <span className="brand-mark"><Sprout size={21} strokeWidth={2.2} /></span>
-      <span>farm<span>connect</span></span>
+    <Link className="brand" to="/" aria-label="FarmFresh home">
+      <span className="brand-mark"><Sprout size={21} strokeWidth={2.35} /></span>
+      <span>farm<span>fresh</span></span>
     </Link>
   );
 }
@@ -483,10 +483,10 @@ export default function Home() {
         <div className="footer-main">
           <div className="footer-brand"><Logo /><p>Good food, closer to home.<br />A little more human, a lot more local.</p></div>
           <div><p className="footer-heading">EXPLORE</p><a href="#shop">This week’s harvest</a><a href="#farms">The farms</a><a href="#how-it-works">Our story</a></div>
-          <div><p className="footer-heading">HERE TO HELP</p><a href="mailto:hello@farmconnect.local">Get in touch</a><a href="#how-it-works">FAQs</a><a href="#shop">Delivery info</a></div>
+          <div><p className="footer-heading">HERE TO HELP</p><a href="mailto:hello@farmfresh.local">Get in touch</a><a href="#how-it-works">FAQs</a><a href="#shop">Delivery info</a></div>
           <div className="footer-social"><p className="footer-heading">FOLLOW THE GOOD</p><span>Good food looks good on you.</span><a href="#top">Instagram <ArrowUpRight size={13} /></a></div>
         </div>
-        <div className="footer-bottom">        <span>© {new Date().getFullYear()} FarmConnect. Made with care, close to home.</span><span>Growing better, together <span className="footer-heart">♥</span></span></div>
+        <div className="footer-bottom">        <span>© {new Date().getFullYear()} FarmFresh. Made with care, close to home.</span><span>Growing better, together <span className="footer-heart">♥</span></span></div>
       </footer>
       <button className="help-button" aria-label="Help"><CircleHelp size={17} /><span>Need a hand?</span></button>
       <CartDrawer

@@ -6,8 +6,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
-public class FarmConnectApplication {
+public class FarmFreshApplication {
     public static void main(String[] args) {
-        SpringApplication.run(FarmConnectApplication.class, args);
+        SpringApplication.run(FarmFreshApplication.class, args);
     }
 }

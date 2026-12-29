@@ -19,9 +19,12 @@ import java.util.UUID;
 public class ProductService {
     private static final String PRODUCT_COLUMNS = """
             SELECT p.id, p.farm_id, f.farm_name, f.location, p.name, p.description,
-                   p.category, p.price, p.unit, p.stock_quantity, p.harvest_date, p.image_url
+                   p.category, p.price, p.unit, p.stock_quantity, p.harvest_date, p.image_url,
+                   ia.id AS image_id, ia.secure_url AS asset_image_url
             FROM products p
             JOIN farms f ON f.id = p.farm_id
+            LEFT JOIN image_assets ia
+                ON ia.product_id = p.id AND ia.image_type = 'PRODUCT'
             """;
 
     private final JdbcTemplate jdbc;
@@ -163,7 +166,10 @@ public class ProductService {
                 result.getString("unit"),
                 result.getInt("stock_quantity"),
                 result.getObject("harvest_date", LocalDate.class),
-                result.getString("image_url"));
+                result.getString("asset_image_url") == null
+                        ? result.getString("image_url")
+                        : result.getString("asset_image_url"),
+                result.getObject("image_id", UUID.class));
     }
 
     private static String location(FarmerProfile profile) {

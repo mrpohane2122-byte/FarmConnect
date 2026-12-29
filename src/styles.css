@@ -31,9 +31,37 @@ button { color: inherit; }
 .announcement-location { display: flex; align-items: center; gap: 6px; color: #e2eadd; }
 .site-header { background: var(--paper); border-bottom: 1px solid #e8e9e2; position: relative; z-index: 4; }
 .header-inner { max-width: 1440px; height: 77px; padding: 0 7.3%; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
-.brand { display: inline-flex; align-items: center; gap: 9px; color: #263d2e; font-weight: 700; font-size: 20px; letter-spacing: -.075em; white-space: nowrap; }
-.brand > span:last-child > span { color: #71856f; font-weight: 500; }
-.brand-mark { width: 31px; height: 31px; display: grid; place-items: center; color: #f8f8f3; background: #355b42; border-radius: 50% 50% 45% 45%; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #234632;
+  font-size: clamp(18px, 1.45vw, 20px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.brand > span:last-child {
+  display: inline-flex;
+  align-items: baseline;
+  transform: translateY(-.5px);
+}
+.brand > span:last-child > span {
+  color: #52765A;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+.brand-mark {
+  width: clamp(29px, 2.25vw, 31px);
+  height: clamp(29px, 2.25vw, 31px);
+  display: grid;
+  place-items: center;
+  color: #f8f8f3;
+  background: #355b42;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
 .main-nav { display: flex; align-items: center; gap: clamp(20px, 3.2vw, 48px); margin-left: auto; }
 .main-nav a, .account-link { font-size: 12px; color: #4b554e; transition: color .2s ease; }
 .main-nav a:hover, .account-link:hover { color: #678557; }
@@ -298,6 +326,39 @@ h1, h2, h3, p { margin-top: 0; }
 .product-form textarea { min-height: 74px; resize: vertical; }
 .product-form-wide { grid-column: 1 / -1; }
 .product-form .button { justify-self: start; min-height: 38px; }
+.image-upload { display: grid; gap: 8px; min-width: 0; }
+.image-upload-label { color: #657267; font-size: 10px; font-weight: 600; }
+.image-upload-description { color: #899187; font-size: 9px; }
+.image-upload-drop { min-height: 118px; padding: 15px; display: grid; place-items: center; gap: 5px; color: #657267; background: #fcfcf8; border: 1px dashed #bac7b4; border-radius: 4px; text-align: center; transition: background .2s, border-color .2s; }
+.image-upload-drop.is-dragging { background: #edf2e8; border-color: #355b42; }
+.image-upload-drop span { font-size: 11px; font-weight: 600; }
+.image-upload-drop small { color: #899187; font-size: 9px; }
+.image-upload-drop input { display: none; }
+.image-upload-preview { width: 100%; max-width: 220px; position: relative; overflow: hidden; border: 1px solid #e4e8df; border-radius: 4px; }
+.image-upload-preview img { width: 100%; height: 145px; display: block; object-fit: cover; }
+.image-upload-preview button { width: 28px; height: 28px; position: absolute; top: 7px; right: 7px; display: grid; place-items: center; color: #fff; background: #23332bdd; border: 0; border-radius: 50%; cursor: pointer; }
+.image-upload-current { max-width: 280px; }
+.image-upload-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 9px; }
+.image-upload-grid .image-upload-preview { max-width: none; }
+.image-upload-error { margin: 0; color: #9c3f35; font-size: 10px; }
+.image-upload progress { width: 100%; accent-color: #355b42; }
+.image-upload-compact { width: 96px; display: grid; gap: 5px; }
+.image-upload-compact-frame { width: 96px; height: 96px; position: relative; overflow: hidden; background: #f1f4ed; border: 1px solid #dde5da; border-radius: 7px; }
+.image-upload-compact-frame > img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.image-upload-compact-frame > input { display: none; }
+.image-upload-placeholder { width: 100%; height: 100%; display: grid; place-items: center; color: #879b84; }
+.image-upload-camera { width: 30px; height: 30px; position: absolute; top: 6px; right: 6px; display: grid; place-items: center; color: #fff; background: #355b42e8; border: 2px solid #fff; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 7px #263d2b38; transition: background .2s, transform .2s; }
+.image-upload-camera:hover, .image-upload-camera:focus-visible { background: #294a35; transform: scale(1.05); outline: none; }
+.image-upload-camera:disabled { cursor: wait; opacity: .7; }
+.image-upload-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: #23332b99; }
+.image-upload-loading svg { animation: image-upload-spin .8s linear infinite; }
+.image-upload-compact-actions { display: flex; justify-content: center; gap: 5px; }
+.image-upload-compact-actions button { min-height: 25px; padding: 4px 7px; display: inline-flex; align-items: center; gap: 3px; color: #355b42; background: #edf2e8; border: 0; border-radius: 4px; cursor: pointer; font-size: 8px; }
+.image-upload-compact-actions button:hover, .image-upload-compact-actions button:focus-visible { background: #dde8d6; outline: none; }
+.image-upload-compact-actions button:disabled { cursor: wait; opacity: .65; }
+.image-upload-success { margin: 0; color: #557655; font-size: 8px; text-align: center; }
+.image-upload-compact .image-upload-error { font-size: 8px; text-align: center; }
+@keyframes image-upload-spin { to { transform: rotate(360deg); } }
 .dashboard-list { display: grid; }
 .dashboard-row { min-height: 62px; padding: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 15px; border-top: 1px solid #edf0e9; }
 .dashboard-row > div { display: grid; gap: 5px; }
@@ -527,7 +588,7 @@ h1, h2, h3, p { margin-top: 0; }
   .announcement { justify-content: center; font-size: 9px; }
   .announcement-location { display: none; }
   .header-inner { gap: 10px; }
-  .brand { font-size: 18px; }
+  .brand { font-size: 18px; gap: 9px; }
   .brand-mark { width: 29px; height: 29px; }
   .header-actions { gap: 8px; }
   .basket-button { gap: 5px; }
@@ -597,6 +658,10 @@ h1, h2, h3, p { margin-top: 0; }
   .farmer-metric-card { min-height: 95px; padding: 13px; }
   .farmer-metric-card > strong { font-size: 21px; }
   .dashboard-order-card { padding: 13px; }
+  .inventory-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .inventory-row > div:first-child { grid-column: 1 / -1; }
+  .inventory-row .image-upload-compact { grid-column: 1; }
+  .inventory-row > .text-button { grid-column: 2; justify-self: end; }
   .dashboard-order-details { flex-direction: column; gap: 11px; }
   .dashboard-order-details > div { width: 100%; }
   .dashboard-order-heading { align-items: flex-start; }

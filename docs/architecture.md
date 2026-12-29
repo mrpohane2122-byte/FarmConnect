@@ -1,4 +1,4 @@
-# FarmConnect architecture
+# FarmFresh architecture
 
 ## Application layout
 
@@ -47,7 +47,7 @@ The physical schema and indexes are in `backend/src/main/resources/db/migration/
 1. `POST /api/auth/register` accepts a consumer, farmer, or delivery-partner profile. Public callers cannot self-assign `ADMIN`.
 2. `POST /api/auth/login` authenticates email/password with BCrypt; `POST /api/auth/google` verifies a GIS credential against Google's JWK set and configured client ID.
 3. Consumers become active immediately. Farmers and delivery partners are stored as `PENDING_APPROVAL` and receive no tokens until an admin approves the application.
-4. Active users receive a short-lived FarmConnect JWT and a random refresh token. Only a hash of the refresh token is stored; refresh rotates it and logout revokes it.
+4. Active users receive a short-lived FarmFresh JWT and a random refresh token. Only a hash of the refresh token is stored; refresh rotates it and logout revokes it.
 5. Clients send `Authorization: Bearer <token>`; `JwtAuthenticationFilter` verifies the signature and expiry and populates Spring Security authorities such as `ROLE_CONSUMER`.
 6. Spring Security protects the consumer, farmer, and admin route namespaces by role. Admin bootstrap is environment-configured, never public.
 

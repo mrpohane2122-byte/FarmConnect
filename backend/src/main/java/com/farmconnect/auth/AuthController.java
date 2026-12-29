@@ -85,7 +85,7 @@ public class AuthController {
         if (!passwordResetEmail.sendPasswordChangedConfirmation(email)) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "Your password was changed, but we couldn't send the confirmation email. Contact FarmConnect support.");
+                    "Your password was changed, but we couldn't send the confirmation email. Contact FarmFresh support.");
         }
     }
 
