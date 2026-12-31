@@ -28,6 +28,8 @@ import { Link } from "react-router-dom";
 import { addToCart, clearCart, removeFromCart, updateQuantity } from "../store/cartSlice.js";
 import { categories } from "../data/products.js";
 import { ordersApi, productsApi } from "../api/client.js";
+import LocationDrawer from "../components/LocationDrawer.jsx";
+import { getSavedLocation, saveLocation } from "../utils/location.js";
 const CoordinatePicker = lazy(() => import("../components/CoordinatePicker.jsx"));
 
 function Logo() {
@@ -455,7 +457,7 @@ function localDateValue(date) {
   return `${year}-${month}-${day}`;
 }
 
-function Header({ cartCount, onCartOpen, search, setSearch }) {
+function Header({ cartCount, onCartOpen, search, setSearch, location, onLocationOpen }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const role = localStorage.getItem("farmconnect-role");
   const profileName = localStorage.getItem("farmconnect-name");
@@ -470,7 +472,9 @@ function Header({ cartCount, onCartOpen, search, setSearch }) {
     <>
       <div className="announcement">
         <span>Good food travels better when it doesn’t travel far.</span>
-        <span className="announcement-location"><MapPin size={13} /> Delivering around Pune <ChevronDown size={13} /></span>
+        <button type="button" className="announcement-location" onClick={onLocationOpen} aria-label={location ? `Change delivery location, currently ${location.label}` : "Select delivery location"}>
+          <MapPin size={13} /> {location ? `Delivering to ${location.label}` : "Select location"} <ChevronDown size={13} />
+        </button>
       </div>
       <header className="site-header">
         <div className="header-inner">
@@ -534,6 +538,8 @@ export default function Home() {
   const [cartOpen, setCartOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState("");
   const [sortBy, setSortBy] = useState("featured");
+  const [location, setLocation] = useState(() => getSavedLocation());
+  const [locationOpen, setLocationOpen] = useState(false);
   const backgroundRef = useRef(null);
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -599,7 +605,7 @@ export default function Home() {
   return (
     <div className="app-shell">
       <div ref={backgroundRef} className="app-shell-content">
-      <Header cartCount={cartCount} onCartOpen={() => setCartOpen(true)} search={search} setSearch={setSearch} />
+      <Header cartCount={cartCount} onCartOpen={() => setCartOpen(true)} search={search} setSearch={setSearch} location={location} onLocationOpen={() => setLocationOpen(true)} />
       <main>
         <section className="hero">
           <div className="hero-copy">
@@ -725,6 +731,11 @@ export default function Home() {
         items={items}
         dispatch={dispatch}
         onOrderPlaced={reloadProducts}
+      />
+      <LocationDrawer
+        open={locationOpen}
+        onClose={() => setLocationOpen(false)}
+        onSelect={(nextLocation) => setLocation(saveLocation(nextLocation))}
       />
     </div>
   );
