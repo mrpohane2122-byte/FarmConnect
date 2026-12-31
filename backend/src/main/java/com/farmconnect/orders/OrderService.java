@@ -2,6 +2,7 @@ package com.farmconnect.orders;
 
 import com.farmconnect.farmer.FarmerProfile;
 import com.farmconnect.farmer.FarmerProfileRepository;
+import com.farmconnect.delivery.DeliveryCoverageService;
 import com.farmconnect.delivery.DeliveryDispatchService;
 import com.farmconnect.realtime.RealtimeEventPublisher;
 import com.farmconnect.user.AccountStatus;
@@ -30,16 +31,19 @@ public class OrderService {
     private final JdbcTemplate jdbc;
     private final FarmerProfileRepository farmers;
     private final DeliveryDispatchService deliveries;
+    private final DeliveryCoverageService coverage;
     private final RealtimeEventPublisher events;
 
     public OrderService(
             JdbcTemplate jdbc,
             FarmerProfileRepository farmers,
             DeliveryDispatchService deliveries,
+            DeliveryCoverageService coverage,
             RealtimeEventPublisher events) {
         this.jdbc = jdbc;
         this.farmers = farmers;
         this.deliveries = deliveries;
+        this.coverage = coverage;
         this.events = events;
     }
     @Transactional
@@ -75,9 +79,12 @@ public class OrderService {
         BigDecimal total = BigDecimal.ZERO;
         for (Map.Entry<UUID, Integer> entry : quantities.entrySet()) {
             List<LockedProduct> matches = jdbc.query("""
-                    SELECT p.id, p.farm_id, f.farmer_id, p.name, p.price, p.stock_quantity
+                    SELECT p.id, p.farm_id, f.farmer_id, p.name, p.price, p.stock_quantity,
+                           f.latitude AS farm_latitude, f.longitude AS farm_longitude
                     FROM products p
                     JOIN farms f ON f.id = p.farm_id
+                    JOIN farmers fm ON fm.id = f.farmer_id AND fm.approval_status = 'ACTIVE'
+                    JOIN users owner ON owner.id = fm.user_id AND owner.status = 'ACTIVE'
                     WHERE p.id = ? AND p.status = 'ACTIVE'
                     FOR UPDATE OF p
                     """, this::mapLockedProduct, entry.getKey());
@@ -91,9 +98,12 @@ public class OrderService {
             }
             selected.add(new LockedProduct(
                     product.id(), product.farmId(), product.farmerId(), product.name(),
-                    product.price(), product.stockQuantity(), entry.getValue()));
+                    product.price(), product.stockQuantity(), entry.getValue(),
+                    product.farmLatitude(), product.farmLongitude()));
             total = total.add(product.price().multiply(BigDecimal.valueOf(entry.getValue())));
         }
+
+        requireDeliverable(selected, request);
 
         UUID orderId = UUID.randomUUID();
         PlacedOrder placedOrder = jdbc.queryForObject("""
@@ -699,6 +709,27 @@ public class OrderService {
                 result.getString("partner_phone"));
     }
 
+    /** The browser shows the same check, but only this one decides whether an order is accepted. */
+    private void requireDeliverable(List<LockedProduct> selected, OrderRequest request) {
+        DeliveryCoverageService.DeliveryPoint destination =
+                coverage.parsePoint(request.deliveryLatitude(), request.deliveryLongitude());
+        if (destination == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Choose the delivery point on the map to place this order");
+        }
+        List<String> undeliverable = selected.stream()
+                .filter(product -> coverage.coverage(
+                        product.farmLatitude(), product.farmLongitude(), destination).status()
+                        != DeliveryCoverageService.DeliveryStatus.DELIVERABLE)
+                .map(LockedProduct::name)
+                .toList();
+        if (!undeliverable.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Cannot be delivered to this address: " + String.join(", ", undeliverable)
+                            + ". Remove these items or choose another delivery point.");
+        }
+    }
+
     private FarmerProfile requireActiveFarmer(UserAccount user) {
         if (user.getStatus() != AccountStatus.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Farmer approval is required");
@@ -817,7 +848,9 @@ public class OrderService {
                 result.getString("name"),
                 result.getBigDecimal("price"),
                 result.getInt("stock_quantity"),
-                0);
+                0,
+                result.getObject("farm_latitude") == null ? null : result.getDouble("farm_latitude"),
+                result.getObject("farm_longitude") == null ? null : result.getDouble("farm_longitude"));
     }
 
     public record OrderRequest(
@@ -1080,6 +1113,8 @@ public class OrderService {
             String name,
             BigDecimal price,
             int stockQuantity,
-            int quantity) {
+            int quantity,
+            Double farmLatitude,
+            Double farmLongitude) {
     }
 }

@@ -92,6 +92,17 @@ export const productsApi = {
   ),
 };
 
+export const farmsApi = {
+  discover: (params, signal) => apiClient.get("/farms/discover", { params, signal }),
+  categories: (params, signal) => apiClient.get("/farms/categories", { params, signal }),
+  details: (id, params, signal) => apiClient.get(`/farms/${encodeURIComponent(id)}`, { params, signal }),
+  products: (id, params, signal) => apiClient.get(`/farms/${encodeURIComponent(id)}/products`, { params, signal }),
+  deliveryCheck: (farmIds, latitude, longitude, signal) => apiClient.get("/farms/delivery-check", {
+    params: { farmIds, latitude, longitude },
+    signal,
+  }),
+};
+
 export const farmerProfileApi = {
   get: () => apiClient.get("/farmer/profile"),
   update: (profile) => apiClient.put("/farmer/profile", profile),

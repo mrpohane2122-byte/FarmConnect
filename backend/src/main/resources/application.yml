@@ -48,6 +48,8 @@ farmconnect:
     public-key: ${FARMCONNECT_PUSH_PUBLIC_KEY:}
     private-key: ${FARMCONNECT_PUSH_PRIVATE_KEY:}
     subject: ${FARMCONNECT_PUSH_SUBJECT:mailto:support@farmconnect.local}
+  delivery:
+    max-distance-km: ${FARMCONNECT_DELIVERY_MAX_DISTANCE_KM:50}
   pii-encryption-key: ${FARMCONNECT_PII_ENCRYPTION_KEY}
   password-reset:
     expiration: ${FARMCONNECT_PASSWORD_RESET_EXPIRATION:PT30M}
