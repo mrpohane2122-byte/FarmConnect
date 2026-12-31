@@ -1,5 +1,6 @@
 package com.farmconnect.orders;
 
+import com.farmconnect.delivery.DeliveryCoverageService;
 import com.farmconnect.delivery.DeliveryDispatchService;
 import com.farmconnect.farmer.FarmerProfileRepository;
 import com.farmconnect.orders.OrderService.DeliveryTimeSlot;
@@ -28,6 +29,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -56,7 +58,8 @@ class OrderServiceTest {
 
     @BeforeEach
     void setUp() {
-        orders = new OrderService(jdbc, farmers, deliveries, events);
+        orders = new OrderService(
+                jdbc, farmers, deliveries, new DeliveryCoverageService(50), events);
     }
 
     @Test
@@ -157,12 +160,43 @@ class OrderServiceTest {
                 anyString(), ArgumentMatchers.<RowMapper<OrderService.LockedProduct>>any(), eq(productId));
     }
 
+    @Test
+    void rejectsItemsFromAFarmOutsideTheDeliveryRadius() {
+        UUID productId = UUID.randomUUID();
+        whenLockedProduct(productId, 10, 28.6139, 77.2090);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> orders.place(activeConsumer(), orderRequest(productId, 1)));
+
+        assertEquals(409, exception.getStatusCode().value());
+        assertTrue(exception.getReason().contains("Fresh Tomatoes"));
+        verifyNoOrderInsert();
+    }
+
+    @Test
+    void rejectsItemsWhenTheFarmHasNoCoordinates() {
+        UUID productId = UUID.randomUUID();
+        whenLockedProduct(productId, 10, null, null);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> orders.place(activeConsumer(), orderRequest(productId, 1)));
+
+        assertEquals(409, exception.getStatusCode().value());
+        verifyNoOrderInsert();
+    }
+
     private void whenLockedProduct(UUID productId, int stockQuantity) {
+        whenLockedProduct(productId, stockQuantity, 18.5300, 73.8600);
+    }
+
+    private void whenLockedProduct(UUID productId, int stockQuantity, Double farmLatitude, Double farmLongitude) {
         when(jdbc.query(
                 anyString(), ArgumentMatchers.<RowMapper<OrderService.LockedProduct>>any(), eq(productId)))
                 .thenReturn(List.of(new OrderService.LockedProduct(
                         productId, UUID.randomUUID(), UUID.randomUUID(), "Fresh Tomatoes",
-                        BigDecimal.valueOf(25), stockQuantity, 0)));
+                        BigDecimal.valueOf(25), stockQuantity, 0, farmLatitude, farmLongitude)));
     }
 
     private void whenPlacedOrder(UUID orderId, String orderNumber) {

@@ -993,7 +993,7 @@ public class DeliveryDispatchService {
         return value == null || value.isBlank();
     }
 
-    private static double distanceKm(double lat1, double lon1, double lat2, double lon2) {
+    static double distanceKm(double lat1, double lon1, double lat2, double lon2) {
         double earthRadiusKm = 6371.0088;
         double latitudeDelta = Math.toRadians(lat2 - lat1);
         double longitudeDelta = Math.toRadians(lon2 - lon1);

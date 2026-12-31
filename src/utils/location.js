@@ -4,31 +4,46 @@ const LOCATION_STORAGE_KEY = "farmfresh-location";
 const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
 let placesLibraryPromise;
 
+/** Returns numeric coordinates, or null when either is missing, blank or out of range. */
+export function toCoordinates(latitude, longitude) {
+  const parse = (value, limit) => {
+    if (value === null || value === undefined || value === "") return null;
+    const number = Number(value);
+    return Number.isFinite(number) && Math.abs(number) <= limit ? number : null;
+  };
+  const lat = parse(latitude, 90);
+  const lng = parse(longitude, 180);
+  return lat === null || lng === null ? null : { latitude: lat, longitude: lng };
+}
+
+function normalizeLocation(location) {
+  const point = toCoordinates(location?.lat, location?.lng);
+  if (!point || !location.label) return null;
+  return {
+    label: location.label,
+    fullAddress: location.fullAddress || location.label,
+    lat: point.latitude,
+    lng: point.longitude,
+  };
+}
+
 export function getSavedLocation() {
   try {
-    const saved = JSON.parse(localStorage.getItem(LOCATION_STORAGE_KEY) || "null");
-    if (!saved || !saved.label || !Number.isFinite(Number(saved.lat)) || !Number.isFinite(Number(saved.lng))) {
-      return null;
-    }
-    return {
-      label: saved.label,
-      fullAddress: saved.fullAddress || saved.label,
-      lat: Number(saved.lat),
-      lng: Number(saved.lng),
-    };
+    return normalizeLocation(JSON.parse(localStorage.getItem(LOCATION_STORAGE_KEY) || "null"));
   } catch {
     return null;
   }
 }
 
+/** Returns the saved location, or null when its coordinates are unusable. */
 export function saveLocation(location) {
-  const normalized = {
-    label: location.label,
-    fullAddress: location.fullAddress || location.label,
-    lat: Number(location.lat),
-    lng: Number(location.lng),
-  };
-  localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(normalized));
+  const normalized = normalizeLocation(location);
+  if (!normalized) return null;
+  try {
+    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(normalized));
+  } catch {
+    // The location still applies to this visit when browser storage is unavailable.
+  }
   return normalized;
 }
 

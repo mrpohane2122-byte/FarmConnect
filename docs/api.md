@@ -46,11 +46,16 @@ Google registration uses a GIS `credential` (ID token), plus the selected `role`
 | Method | Path | Access | Behavior |
 |---|---|---|---|
 | GET | `/products?q=` | Public | Search active, in-stock farm products |
+| GET | `/farms/discover?latitude=&longitude=&q=&category=&page=&size=` | Public | Page of farms. With coordinates, only farms that can deliver there, nearest first; without, every active farm with delivery `UNKNOWN`. `q` matches farm name, in-stock produce name, or category |
+| GET | `/farms/categories?latitude=&longitude=` | Public | Categories in stock at those farms, with farm counts |
+| GET | `/farms/{farmId}?latitude=&longitude=` | Public | Farm summary with `deliveryStatus`: `DELIVERABLE`, `OUT_OF_RANGE`, or `UNKNOWN`. 404 when the farm is missing or inactive |
+| GET | `/farms/{farmId}/products?q=&category=&page=&size=` | Public | Page of one farm’s catalog, sold-out items last |
+| GET | `/farms/delivery-check?farmIds=&latitude=&longitude=` | Public | Delivery status of up to 50 farms, used to recheck a basket. Inactive farms are `UNAVAILABLE` |
 | GET | `/farmer/products` | `ROLE_FARMER` | List the signed-in farmer’s harvest listings |
 | POST | `/farmer/products` | Approved `ROLE_FARMER` | Publish a product listing; creates the farmer’s first farm record when needed |
 | PUT | `/farmer/products/{id}` | Owner `ROLE_FARMER` | Update a listing and its available stock |
 | DELETE | `/farmer/products/{id}` | Owner `ROLE_FARMER` | Deactivate a listing |
-| POST | `/orders` | `ROLE_CONSUMER` | Place a COD order; validates and decrements stock transactionally |
+| POST | `/orders` | `ROLE_CONSUMER` | Place a COD order; validates and decrements stock transactionally. Delivery coordinates are required (400), and 409 names any item whose farm cannot deliver to them |
 | GET | `/orders` | `ROLE_CONSUMER` | List the signed-in consumer’s orders from the last 30 days |
 | GET | `/orders/{id}` | `ROLE_CONSUMER` | View owned order details, item fulfillment, tracking events, and shipment information |
 | GET | `/orders/{id}/tracking` | `ROLE_CONSUMER` | Get farm/customer map points, item delivery states, assigned rider details, and latest rider location |

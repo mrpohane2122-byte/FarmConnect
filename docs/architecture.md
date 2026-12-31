@@ -53,6 +53,12 @@ The physical schema and indexes are in `backend/src/main/resources/db/migration/
 
 Set unique `FARMCONNECT_JWT_SECRET` and `FARMCONNECT_PII_ENCRYPTION_KEY` values of at least 32 bytes in every deployed environment. Rotating either key requires an explicit token/data migration plan. Compose defaults are for local development only.
 
+## Farm discovery and delivery coverage
+
+`DeliveryCoverageService` holds the only coverage rule: a farm delivers to a point when both have coordinates and the great-circle distance is at most `FARMCONNECT_DELIVERY_MAX_DISTANCE_KM` (default 50). Discovery, the basket check, and order placement all use it. Missing coordinates give `UNKNOWN`, which is never treated as deliverable. The rule does not consider rider availability; the 5 km and 10 km limits below apply between rider and farm at dispatch time.
+
+Public farm responses contain village, district, and state, but not street address, coordinates, or contact details.
+
 ## Delivery dispatch and realtime flow
 
 1. A farmer advances an item to `READY_FOR_PICKUP`. ASAP orders are dispatched immediately; scheduled orders are dispatched within 30 minutes of their selected window.

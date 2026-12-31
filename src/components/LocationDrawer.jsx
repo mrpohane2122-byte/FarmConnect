@@ -83,19 +83,15 @@ export default function LocationDrawer({ open, onClose, onSelect }) {
     setGpsLoading(true);
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
+        let place = { label: "Current location", fullAddress: "Your current location" };
         try {
           const result = await reverseGeocode(coords.latitude, coords.longitude);
-          chooseLocation({
-            label: formatLocationLabel(result.address),
-            fullAddress: result.display_name,
-            lat: coords.latitude,
-            lng: coords.longitude,
-          });
-        } catch (error) {
-          setGpsError(error.message || "Could not identify your current location.");
-        } finally {
-          setGpsLoading(false);
+          place = { label: formatLocationLabel(result.address), fullAddress: result.display_name };
+        } catch {
+          // GPS already gave us the coordinates; only the place name is missing.
         }
+        setGpsLoading(false);
+        chooseLocation({ ...place, lat: coords.latitude, lng: coords.longitude });
       },
       (error) => {
         setGpsLoading(false);
